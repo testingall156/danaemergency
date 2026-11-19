@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin – Dana Emergency</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--rose:#fde4e4;--peach:#fdebd8;--lilac:#f1e4f3;--ink:#5b2a44;--wine:#9b1c31;--sand:#d9c3a5;--ok:#3f9b6b}
+*{box-sizing:border-box}body{margin:0;background:#fffaf8;color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.5}
+.w{max-width:980px;margin:auto;padding:20px 16px 60px}
+h1{font-family:'Baloo 2',cursive;margin:8px 0 0;font-size:2rem;color:var(--wine)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.st{background:var(--lilac);border-radius:16px;padding:12px;text-align:center}.st b{display:block;font-family:'Baloo 2';font-size:1.6rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+input{flex:1;min-width:200px;padding:11px 14px;border-radius:999px;border:2px solid var(--sand);font:inherit;color:var(--ink)}
+.tab{border:2px solid var(--wine);background:#fff;color:var(--wine);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.tab.on{background:var(--wine);color:#fff}
+.tgl{background:var(--peach);border-radius:16px;padding:12px;margin:8px 0 12px}.tgl .bar{align-items:center;margin:0 0 8px}.tgl .bar:last-child{margin:0}
+.tgl label{font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:6px}
+.tgl input{flex:none;min-width:0;width:auto;padding:7px 12px}
+#ket{font-size:.9rem;font-weight:700}
+.c{background:var(--rose);border-radius:20px;padding:16px;margin:14px 0}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.top b{font-family:'Baloo 2';font-size:1.15rem}
+.b{padding:3px 12px;border-radius:99px;font-size:.78rem;font-weight:800;background:#fff}
+.menunggu{background:#ffe3a3}.diverifikasi{background:#ffd9a8}.perbaikan{background:#ffcfe8}.disetujui{background:#bfeccb}.ditolak{background:#ffc4c4}.menunggu_pencairan{background:#d9ecff}.dicairkan{background:#c8f0e6}.masa_pembayaran{background:#e4dcff}.lunas{background:#cfe0ff}
+.aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.aksi select{padding:8px 12px;border-radius:999px;border:2px solid var(--sand);font:inherit;color:var(--ink);background:#fff}
+.aksi button.a{margin:0}
+.fin{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:.92rem}.fin div{padding:1px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:10px 0;font-size:.93rem}@media(max-width:620px){.g{grid-template-columns:1fr}}
+.ph{display:flex;gap:8px;flex-wrap:wrap}.ph img{height:120px;border-radius:12px;border:2px solid #fff}
+.ph figure{margin:0;font-size:.75rem;text-align:center}
+button.a{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;margin:8px 6px 0 0;background:#fff;color:var(--wine)}
+button.a.del{background:#fff;color:#c0152f;border:2px solid #c0152f;padding:6px 12px}button.a.del:hover{background:#c0152f;color:#fff}
+button.a.ok{background:var(--ok);color:#fff}button.a.no{background:var(--wine);color:#fff}
+a{color:var(--wine);font-weight:800}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.me{display:flex;align-items:center;gap:10px;font-weight:700}
+</style></head><body><div class="w">
+<div class="hd"><h1>📋 Admin Dana Emergency</h1><div class="me"><span id="me"></span><button class="tab" onclick="keluar()">Keluar</button></div></div>
+<div class="stats" id="stats"></div>
+<div class="tgl"><div class="bar"><b>📅 Tanggal pengajuan:</b>
+<button class="tab w" data-w="hari">Hari ini</button><button class="tab w" data-w="bulan">Bulan ini</button><button class="tab w on" data-w="semua">Semua tanggal</button></div>
+<div class="bar"><label>Pilih bulan <input type="month" id="bln"></label><label>Dari <input type="date" id="dr"></label><label>Sampai <input type="date" id="sd"></label>
+<button class="a ok" id="xl" style="margin:0">⬇ Unduh Excel</button><button class="a" style="margin:0" onclick="tes()">🧪 Tes kirim WhatsApp</button></div><div id="ket"></div></div>
+<div class="bar"><input id="q" placeholder="Cari nama / NIK / kode…" oninput="draw()">
+<span id="ftabs" style="display:contents"></span></div>
+<div id="l"></div></div>
+<script>
+let D=[],F='semua';const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const utc=s=>{const [y,m,d]=s.slice(0,10).split('-').map(Number);return Date.UTC(y,m-1,d)};
+const tglHari=s=>{const [y,m,t]=s.slice(0,10).split('-').map(Number);return `${HARI[new Date(Date.UTC(y,m-1,t)).getUTCDay()]}, ${t} ${BLN[m-1]} ${y}`};
+const jt=p=>{if(!AKTIFTEMPO.includes(p.status)||!p.jatuh_tempo)return '';const n=Math.round((utc(p.jatuh_tempo)-utc(hariIni()))/864e5);
+ return `<div>🗓️ Tanggal pengembalian: <b>${tglHari(p.jatuh_tempo)}</b> · <b style="color:${n<0?'#c0152f':n<=3?'#b86b00':'#2d7a4f'}">${n<0?'TERLAMBAT '+(-n)+' hari':n===0?'HARI INI':'sisa '+n+' hari'}</b>${p.pengingat?` · pengingat terkirim: ${esc(p.pengingat)}`:''}</div>`};
+const fin=p=>{const h=p.hit||{};if(['ditolak','perbaikan'].includes(p.status))return p.catatan_admin?`<div class="fin">📝 ${p.status==='perbaikan'?'Yang perlu diperbaiki':'Alasan'}: ${esc(p.catatan_admin)}</div>`:'';
+ return `<div class="fin"><div>${h.bungaPersen==null?'📈 Bunga: <b style="color:#c0152f">belum ditentukan</b> — pilih bunga di bawah sebelum menyetujui':`💵 Total yang harus dikembalikan: <b>${rp(h.total)}</b> (pokok ${rp(h.pokok)} + bunga ${h.bungaPersen}% ${rp(h.bunga)})`}</div>${h.telat?`<div style="color:#c0152f">⚠️ Terlambat ${h.telat} hari · denda <b>${rp(h.denda)}</b></div>`:''}${(h.dibayar>0||BERJALAN.includes(p.status)||p.status==='lunas')?`<div>💳 Dibayar: <b>${rp(h.dibayar)}</b> · sisa tagihan: <b>${rp(h.sisa)}</b></div>`:''}${(p.bayar||[]).length?`<div style="font-size:.82rem;opacity:.85">Riwayat: ${p.bayar.map(b=>`${tglTeks(b.waktu).replace(/^[^,]+, /,'')} ${rp(b.jumlah)}`).join(' · ')}</div>`:''}</div>`};
+const tglTeks=s=>{if(!s)return '-';const [d,j='00:00']=String(s).split(' '),[y,m,t]=d.split('-').map(Number);return `${HARI[new Date(Date.UTC(y,m-1,t)).getUTCDay()]}, ${t} ${BLN[m-1]} ${y} pukul ${j.slice(0,5).replace(':','.')} WIB`};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wa=n=>{n=String(n).replace(/\D/g,'');return 'https://wa.me/'+(n.startsWith('0')?'62'+n.slice(1):n)};
+const ST={menunggu:['⏳','Menunggu pemeriksaan'],diverifikasi:['🔍','Sedang diverifikasi'],perbaikan:['✏️','Membutuhkan perbaikan data'],disetujui:['✅','Disetujui'],ditolak:['❌','Ditolak'],menunggu_pencairan:['🏦','Menunggu pencairan'],dicairkan:['💸','Dana telah dicairkan'],masa_pembayaran:['🧾','Dalam masa pembayaran'],lunas:['🎉','Lunas']};
+const LANJUT={menunggu:'diverifikasi',diverifikasi:'disetujui',perbaikan:'diverifikasi',disetujui:'menunggu_pencairan',menunggu_pencairan:'dicairkan',dicairkan:'masa_pembayaran',masa_pembayaran:'lunas'};
+const BERJALAN=['dicairkan','masa_pembayaran'],AKTIFTEMPO=['disetujui','menunggu_pencairan','dicairkan','masa_pembayaran'],BUNGA=[10,20,25,30];
+document.getElementById('ftabs').innerHTML='<button class="tab on" data-f="semua">Semua</button>'+Object.entries(ST).map(([k,v])=>`<button class="tab" data-f="${k}">${v[0]} ${v[1]}</button>`).join('');
+document.querySelectorAll('.tab[data-f]').forEach(t=>t.onclick=()=>{F=t.dataset.f;document.querySelectorAll('.tab[data-f]').forEach(x=>x.classList.toggle('on',x===t));draw()});
+// ---- filter tanggal (WIB). DR/SD berformat YYYY-MM-DD, kosong = tanpa batas
+let DR='',SD='';
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const hariIni=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+const akhirBulan=(y,m)=>`${y}-${pad(m)}-${pad(new Date(Date.UTC(y,m,0)).getUTCDate())}`;
+function setRange(a,b,aktif){DR=a;SD=b;$('#dr').value=a;$('#sd').value=b;
+  document.querySelectorAll('.tab.w').forEach(x=>x.classList.toggle('on',x.dataset.w===aktif));
+  if(aktif!=='bulanpilih')$('#bln').value=(aktif==='bulan')?a.slice(0,7):'';draw()}
+document.querySelectorAll('.tab.w').forEach(t=>t.onclick=()=>{
+  const k=t.dataset.w,h=hariIni(),[y,m]=h.split('-').map(Number);
+  if(k==='hari')setRange(h,h,'hari');else if(k==='bulan')setRange(`${y}-${pad(m)}-01`,akhirBulan(y,m),'bulan');else setRange('','','semua')});
+$('#bln').onchange=e=>{const v=e.target.value;if(!v)return setRange('','','semua');const [y,m]=v.split('-').map(Number);setRange(`${y}-${pad(m)}-01`,akhirBulan(y,m),'bulanpilih')};
+$('#dr').onchange=$('#sd').onchange=()=>{DR=$('#dr').value;SD=$('#sd').value;$('#bln').value='';document.querySelectorAll('.tab.w').forEach(x=>x.classList.remove('on'));draw()};
+$('#xl').onclick=()=>{const u=new URLSearchParams({dari:DR,sampai:SD,status:F==='semua'?'':F,q:$('#q').value.trim()});location.href='/api/admin/export?'+u};
+const tglOk=p=>{const t=String(p.dibuat||'').slice(0,10);return(!DR||t>=DR)&&(!SD||t<=SD)};
+async function api(u,o){const r=await fetch(u,o);if(r.status===401){location.href='/login';throw new Error('Sesi habis')}return r}
+async function keluar(){await fetch('/api/logout',{method:'POST'});location.href='/login'}
+async function load(){
+ try{const r=await api('/api/admin/list');const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));D=j;draw()}
+ catch(e){document.getElementById('l').innerHTML='<div class="c"><b>Gagal memuat data pengajuan.</b><br>'+esc(e.message)+'<br>Pastikan membuka lewat alamat server (misal http://localhost:3000/admin), bukan membuka file admin.html langsung.</div>'}
+}
+api('/api/admin/me').then(r=>r.json()).then(j=>{document.getElementById('me').textContent='👤 '+j.username+' · '+j.total+' pengajuan di database'}).catch(()=>{})
+function draw(){
+ const q=document.getElementById('q').value.toLowerCase();
+ const DT=D.filter(tglOk);
+ const cnt=s=>DT.filter(p=>p.status===s).length;
+ document.getElementById('stats').innerHTML=[['Total',DT.length],['Diperiksa',cnt('menunggu')+cnt('diverifikasi')+cnt('perbaikan')],['Disetujui',cnt('disetujui')+cnt('menunggu_pencairan')],['Berjalan',cnt('dicairkan')+cnt('masa_pembayaran')],['Ditolak',cnt('ditolak')],['Lunas',cnt('lunas')],['Total nominal',rp(DT.reduce((s,p)=>s+(+p.jumlah||0),0))]].map(([a,b])=>`<div class="st"><b${String(b).length>9?' style="font-size:1.15rem"':''}>${b}</b>${a}</div>`).join('');
+ const tp=s=>{const [y,m,t]=s.split('-').map(Number);return `${t} ${BLN[m-1]} ${y}`};
+ $('#ket').textContent=(DR||SD)?`Menampilkan pengajuan ${DR?'dari '+tp(DR):''} ${SD?'sampai '+tp(SD):''}`.replace(/\s+/g,' '):'Menampilkan semua tanggal';
+ document.getElementById('l').innerHTML=DT.filter(p=>(F==='semua'||p.status===F)&&(p.nama+p.nik+p.kode).toLowerCase().includes(q)).map(p=>`
+<div class="c"><div class="top"><b>${esc(p.nama)} · ${esc(p.kode)}</b><span class="b ${p.status}">${(ST[p.status]||['',p.status]).join(' ')}</span></div>
+<div class="g"><div>NIK: ${esc(p.nik)}</div><div>Pinjaman: <b>${rp(p.jumlah)}</b> / ${p.tenor} hari</div>
+<div>🕒 Diajukan: <b>${tglTeks(p.dibuat)}</b></div>${jt(p)}<div>WA: <a href="${wa(p.wa)}" target="_blank">${esc(p.wa)}</a></div>
+<div>Kontak 1: ${esc(p.kontak1_nama)} (${esc(p.kontak1_telp)})</div><div>Kontak 2: ${esc(p.kontak2_nama)} (${esc(p.kontak2_telp)})</div>
+<div>🏠 ${esc(p.alamat_rumah)} — <a href="${esc(p.gmaps_rumah)}" target="_blank" rel="noopener">buka peta</a></div>
+<div>🏢 ${esc(p.alamat_kerja)} — <a href="${esc(p.gmaps_kerja)}" target="_blank" rel="noopener">buka peta</a></div></div>
+${fin(p)}<div class="ph">${[['foto_ktp','KTP'],['foto_selfie','Selfie + KTP'],['tanda_tangan','Tanda tangan']].map(([k,n])=>`<figure><a href="/api/admin/file/${esc(p[k])}" target="_blank"><img src="/api/admin/file/${esc(p[k])}"></a>${n}</figure>`).join('')}</div>
+<div style="margin-top:8px;font-size:.88rem">WA persetujuan: ${p.wa_terkirim?'✅ terkirim':(AKTIFTEMPO.includes(p.status)?'❌ belum terkirim':'— (dikirim saat disetujui)')} · <a href="/pdf/${esc(p.pdf_token)}.pdf" target="_blank">Lihat PDF</a></div>
+${p.wa_info?`<div style="font-size:.82rem;margin-top:4px;opacity:.9">📱 ${esc(p.wa_info)}</div>`:''}
+<div class="aksi"><b>📈 Bunga (Admin):</b><select id="bg${p.id}" ${BERJALAN.includes(p.status)||p.status==='lunas'?'disabled':''}><option value="">— pilih —</option>${BUNGA.map(n=>`<option value="${n}"${+p.bunga_persen===n&&p.bunga_persen!=null?' selected':''}>${n}%</option>`).join('')}</select>
+${BERJALAN.includes(p.status)||p.status==='lunas'?'':`<button class="a ok" onclick="bunga(${p.id})">Simpan bunga</button>`}</div>
+<div class="aksi"><select id="sel${p.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===p.status?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select>
+<button class="a ok" onclick="st(${p.id},document.getElementById('sel${p.id}').value)">Ubah status</button>
+${LANJUT[p.status]?`<button class="a no" onclick="st(${p.id},'${LANJUT[p.status]}')">➡ Lanjut: ${ST[LANJUT[p.status]][1]}</button>`:''}
+${p.status!=='menunggu'?`<button class="a" onclick="st(${p.id},'menunggu')">Reset</button>`:''}</div>
+<div class="aksi">${BERJALAN.includes(p.status)?`<button class="a ok" onclick="bayar(${p.id})">💳 Catat pembayaran</button>`:''}${AKTIFTEMPO.includes(p.status)?`<button class="a" onclick="ingat(${p.id},this)">⏰ Kirim pengingat (H-1 / H)</button>`:''}
+${AKTIFTEMPO.includes(p.status)?`<button class="a" onclick="ulang(${p.id},this)">Kirim ulang WA persetujuan</button>`:''}<button class="a del" onclick="hapus(${p.id})">🗑 Hapus</button></div></div>`).join('')||'<p>Belum ada data.</p>'}
+async function st(id,s){
+ const p=D.find(x=>x.id===id);let catatan;if(!p||!ST[s])return;
+ if(s===p.status&&s!=='menunggu'&&!confirm(`Status sudah "${ST[s][1]}". Kirim ulang pemberitahuan WhatsApp?`))return;
+ if(s==='perbaikan'||s==='ditolak'){const c=prompt(s==='perbaikan'?'Tulis data apa yang perlu diperbaiki (dikirim ke peminjam lewat WhatsApp):':'Alasan penolakan (boleh dikosongkan, dikirim ke peminjam):',p.catatan_admin||'');if(c===null)return;if(s==='perbaikan'&&!c.trim()){alert('Catatan perbaikan wajib diisi.');return}catatan=c}
+ if(AKTIFTEMPO.includes(s)||s==='lunas'){const pil=document.getElementById('bg'+id)?.value;
+  if(p.bunga_persen==null){const v=pil||prompt(`Tentukan bunga untuk ${p.nama} sebelum disetujui.\nPilihan: ${BUNGA.join('%, ')}%\n\nKetik angkanya saja:`,'');if(v===null)return;
+   if(!BUNGA.includes(Number(v))){alert('Bunga hanya boleh '+BUNGA.join('%, ')+'%.');return}
+   const rb=await api(`/api/admin/${id}/bunga`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persen:Number(v)})});const jb=await rb.json();if(!rb.ok){alert(jb.error||'Gagal menyimpan bunga');return}}}
+ const kirimWA=s==='disetujui';
+ if(s!=='menunggu'&&!confirm(`Ubah status ${p.nama} menjadi "${ST[s][1].toUpperCase()}"${kirimWA?' dan kirim WhatsApp persetujuan (berisi simulasi bunga, total yang harus dikembalikan, dan peringatan denda) ke peminjam':' (tidak ada WhatsApp yang dikirim untuk status ini)'}?`))return;
+ try{const rr=await api(`/api/admin/${id}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:s,catatan})});const r=await rr.json();
+  if(!rr.ok)throw new Error(r.error||('HTTP '+rr.status));
+  alert(r.wa?`Status diubah ke ${ST[s][1].toUpperCase()}.\n\nWhatsApp: ${r.wa.w?'BERHASIL':'GAGAL'} - ${r.wa.wa_info}`:`Status diubah ke ${ST[s][1].toUpperCase()}.`)}catch(e){alert('Gagal: '+e.message)}
+ load()}
+async function bunga(id){
+ const p=D.find(x=>x.id===id),v=Number(document.getElementById('bg'+id).value);
+ if(!BUNGA.includes(v)){alert('Pilih bunga dulu: '+BUNGA.join('%, ')+'%.');return}
+ try{const r=await api(`/api/admin/${id}/bunga`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persen:v})});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+  alert(`Bunga ${v}% disimpan.\nTotal yang harus dikembalikan: ${rp(j.hit.total)} (pokok ${rp(j.hit.pokok)} + bunga ${rp(j.hit.bunga)}).\n\nSimulasi ini dikirim ke WhatsApp peminjam saat status diubah ke DISETUJUI${AKTIFTEMPO.includes(p.status)?' (atau tekan "Kirim ulang WA persetujuan")':''}.`)}catch(e){alert('Gagal: '+e.message)}
+ load()}
+async function bayar(id){
+ const p=D.find(x=>x.id===id),h=p.hit||{};
+ const v=prompt(`Catat pembayaran ${p.nama} (${p.kode})\nSisa tagihan saat ini: ${rp(h.sisa)}${h.denda?` (sudah termasuk denda ${rp(h.denda)})`:''}\n\nNominal yang diterima (angka, tanpa titik):`,h.sisa||'');if(v===null)return;
+ const n=Math.round(Number(String(v).replace(/[^\d]/g,'')));if(!(n>0)){alert('Nominal tidak valid.');return}
+ if(!confirm(`Catat pembayaran ${rp(n)} untuk ${p.nama}?${n>=h.sisa?'\n\nNominal ini melunasi seluruh tagihan, status otomatis menjadi LUNAS.':''}`))return;
+ try{const r=await api(`/api/admin/${id}/bayar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jumlah:n})});const j=await r.json();
+  if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+  alert(`Pembayaran dicatat. ${j.lunas?'Pinjaman LUNAS.':'Sisa tagihan '+rp(j.sisa)+'.'}`)}catch(e){alert('Gagal: '+e.message)}
+ load()}
+async function hapus(id){
+ const p=D.find(x=>x.id===id);if(!p)return;
+ // lunas: cukup konfirmasi biasa. Status lain (dummy/uji coba): harus mengetik HAPUS supaya tidak terhapus tidak sengaja
+ if(p.status==='lunas'){if(!confirm(`Hapus permanen data ${p.nama} (${p.kode}) yang sudah LUNAS?\n\nFoto KTP, selfie, tanda tangan, dan PDF ikut terhapus dan tidak bisa dikembalikan.`))return}
+ else{const j=prompt(`Pengajuan ${p.nama} (${p.kode}) berstatus "${p.status.toUpperCase()}", belum lunas.\nHapus hanya jika ini data dummy / uji coba.\n\nFoto KTP, selfie, tanda tangan, dan PDF ikut terhapus permanen.\nKetik HAPUS untuk melanjutkan:`);if(j===null||j.trim().toUpperCase()!=='HAPUS')return}
+ try{const r=await api(`/api/admin/${id}/hapus`,{method:'POST'});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status))}catch(e){alert('Gagal: '+e.message)}
+ load();api('/api/admin/me').then(r=>r.json()).then(j=>{$('#me').textContent='👤 '+j.username+' · '+j.total+' pengajuan di database'}).catch(()=>{})}
+async function ulang(id,b){b.textContent='Mengirim…';b.disabled=true;
+ try{const r=await (await api(`/api/admin/${id}/kirim-ulang`,{method:'POST'})).json();alert(`WhatsApp: ${r.w?'BERHASIL':'GAGAL'} - ${r.wa_info}`)}catch(e){alert('Gagal: '+e.message)}
+ load()}
+async function ingat(id,b){if(!confirm('Kirim pengingat jatuh tempo (berisi total pengembalian & sisa tagihan) ke WhatsApp peminjam sekarang?'))return;b.disabled=true;
+ try{const r=await (await api(`/api/admin/${id}/pengingat`,{method:'POST'})).json();alert(r.error?r.error:`Pengingat: ${r.ok?'BERHASIL':'GAGAL'} - ${r.info}`)}catch(e){alert('Gagal: '+e.message)}b.disabled=false;load()}
+async function tes(){
+ const wa=prompt('Nomor WhatsApp untuk tes (contoh 0812xxxxxxx):','');if(!wa)return;
+ try{const r=await (await api('/api/admin/tes-kirim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wa})})).json();
+  alert(`WhatsApp: ${r.wa.ok?'BERHASIL':'GAGAL'} - ${r.wa.info}\n\nToken Fonnte terisi: ${r.fonnteToken?'ya':'TIDAK'}\nBASE_URL publik (https): ${r.baseUrlPublik?'ya, link unduh PDF ikut dikirim':'belum'}\n\nCek HP penerima: kalau teks masuk tapi file PDF tidak ada, paket Fonnte belum mendukung media.`)}catch(e){alert('Gagal: '+e.message)}}
+load();
+</script></body></html>

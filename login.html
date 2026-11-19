@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Masuk Admin – Dana Emergency</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--rose:#fde4e4;--ink:#5b2a44;--wine:#9b1c31;--sand:#d9c3a5;--bg:#fffaf8;--err:#c0152f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.5}
+main{width:100%;max-width:400px}
+h1{font-family:'Baloo 2',cursive;font-size:clamp(2rem,9vw,2.6rem);line-height:1.05;margin:0 0 4px;color:var(--sand);text-align:center}
+.sub{text-align:center;font-family:'Baloo 2',cursive;font-weight:600;color:var(--wine);margin:0 0 20px}
+form{background:var(--rose);border-radius:22px;padding:22px 20px 20px}
+label{display:block;font-weight:700;font-size:.9rem;margin:12px 0 4px}label:first-of-type{margin-top:0}
+input{width:100%;padding:12px 14px;border:2px solid transparent;border-radius:14px;background:#fff;font:inherit;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+.pw{position:relative}.pw input{padding-right:84px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--wine);font:inherit;font-weight:800;font-size:.85rem;padding:6px 10px;border-radius:999px;cursor:pointer}
+.err{min-height:1.4em;margin:10px 0 0;color:var(--err);font-weight:700;font-size:.9rem}
+.go{width:100%;margin-top:6px;border:0;border-radius:999px;padding:13px;background:var(--wine);color:#fff;font-family:'Baloo 2',cursive;font-size:1.15rem;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+</style></head>
+<body><main>
+<h1>Masuk Admin</h1>
+<p class="sub">Dana Emergency</p>
+<form id="f">
+  <label for="u">Username</label>
+  <input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+  <label for="p">Password</label>
+  <div class="pw">
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button type="button" id="t" aria-label="Tampilkan password">Tampilkan</button>
+  </div>
+  <p class="err" id="e" role="alert"></p>
+  <button class="go" id="go" type="submit">Masuk</button>
+</form>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+$('#t').onclick=()=>{const h=$('#p').type==='password';$('#p').type=h?'text':'password';$('#t').textContent=h?'Sembunyikan':'Tampilkan';$('#t').setAttribute('aria-label',h?'Sembunyikan password':'Tampilkan password')};
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();$('#e').textContent='';$('#go').disabled=true;$('#go').textContent='Memeriksa…';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#u').value.trim(),password:$('#p').value})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'Gagal masuk. Coba lagi.');
+    location.href='/admin';
+  }catch(err){$('#e').textContent=err.message;$('#p').value='';$('#p').focus();$('#go').disabled=false;$('#go').textContent='Masuk'}
+});
+</script></body></html>
