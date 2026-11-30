@@ -32,6 +32,8 @@ input:focus,button:focus-visible{outline:3px solid var(--wine);outline-offset:2p
     <input id="p" name="password" type="password" autocomplete="current-password" required>
     <button type="button" id="t" aria-label="Tampilkan password">Tampilkan</button>
   </div>
+  <div id="b2" hidden><label for="k">Kode 2FA (6 digit dari aplikasi Authenticator)</label>
+  <input id="k" name="kode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9 ]*"></div>
   <p class="err" id="e" role="alert"></p>
   <button class="go" id="go" type="submit">Masuk</button>
 </form>
@@ -42,10 +44,11 @@ $('#t').onclick=()=>{const h=$('#p').type==='password';$('#p').type=h?'text':'pa
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();$('#e').textContent='';$('#go').disabled=true;$('#go').textContent='Memeriksa…';
   try{
-    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#u').value.trim(),password:$('#p').value})});
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#u').value.trim(),password:$('#p').value,kode:$('#k').value.trim()})});
     const j=await r.json().catch(()=>({}));
+    if(j.perlu2fa){$('#b2').hidden=false;$('#k').focus();$('#e').textContent=j.error;$('#go').disabled=false;$('#go').textContent='Masuk';return}
     if(!r.ok)throw new Error(j.error||'Gagal masuk. Coba lagi.');
     location.href='/admin';
-  }catch(err){$('#e').textContent=err.message;$('#p').value='';$('#p').focus();$('#go').disabled=false;$('#go').textContent='Masuk'}
+  }catch(err){$('#e').textContent=err.message;if($('#b2').hidden)$('#p').value='';$('#k').value='';($('#b2').hidden?$('#p'):$('#k')).focus();$('#go').disabled=false;$('#go').textContent='Masuk'}
 });
 </script></body></html>

@@ -1,10 +1,16 @@
 {
   "name": "danaemergency",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "admin": "node tambah-admin.js"
+    "admin": "node tambah-admin.js",
+    "2fa": "node dua-faktor.js",
+    "cadangan": "node cadangan.js",
+    "periksa": "node periksa-keamanan.js",
+    "uji": "node uji-otomatis.js",
+    "diagnosa": "node diagnosa.js",
+    "perbaiki": "node perbaiki-keamanan.js"
   },
   "engines": {
     "node": ">=20"

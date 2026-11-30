@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const ALFABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // tanpa I, O, 0, 1 agar tidak membingungkan
 const angka = (v, d) => (v === undefined || v === '' || isNaN(+v) ? d : +v);
-const TTL = angka(process.env.CAPTCHA_TTL_DETIK, 300) * 1000, MIN_MS = angka(process.env.CAPTCHA_MIN_MS, 2000), MAKS_SALAH = 3, MAKS_SIMPAN = 5000;
+const TTL = angka(process.env.CAPTCHA_TTL_DETIK, 90) * 1000, MIN_MS = angka(process.env.CAPTCHA_MIN_MS, 2000), MAKS_SALAH = 3, MAKS_SIMPAN = 5000;
 const GARAM = crypto.randomBytes(16), toko = new Map();
 const r = (a, b) => crypto.randomInt(a, b + 1);
 const hash = t => crypto.createHash('sha256').update(GARAM).update(String(t).trim().toLowerCase()).digest();

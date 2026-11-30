@@ -31,9 +31,25 @@ button.a{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:
 button.a.del{background:#fff;color:#c0152f;border:2px solid #c0152f;padding:6px 12px}button.a.del:hover{background:#c0152f;color:#fff}
 button.a.ok{background:var(--ok);color:#fff}button.a.no{background:var(--wine);color:#fff}
 a{color:var(--wine);font-weight:800}
+.mn{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.kal .h{text-align:center;font-weight:800;font-size:.8rem;color:var(--wine);padding:4px 0}
+.kal .d{min-height:74px;background:#fff;border-radius:10px;padding:4px 5px;font-size:.78rem;cursor:pointer;border:2px solid transparent;overflow:hidden}.kal .d.k{background:transparent;cursor:default}
+.kal .d.ini{border-color:var(--wine)}.kal .d.pil{background:var(--lilac);border-color:var(--ink)}.kal .d b{font-size:.85rem}
+.kal .ch{display:block;border-radius:6px;padding:0 5px;margin-top:2px;font-weight:800;font-size:.72rem;white-space:nowrap}
+.ch.jt{background:#ffe3a3}.ch.tl{background:#ffc4c4;color:#9b1c31}.ch.aj{background:#d9ecff}.ch.sj{background:#bfeccb}
+.kn{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.kn b{font-family:'Baloo 2';font-size:1.3rem}
+.it{background:#fff;border-radius:12px;padding:8px 12px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:.9rem}
+dialog{border:0;border-radius:20px;padding:20px;max-width:520px;max-height:92vh;overflow:auto;width:92vw;background:#fffaf8;color:var(--ink)}dialog::backdrop{background:rgba(60,20,40,.45)}
+dialog label{display:block;font-weight:700;font-size:.88rem;margin:10px 0 3px}.ef{border:1.5px dashed #c9a0b4;border-radius:14px;margin:12px 0 0;padding:2px 12px 12px}.ef legend{font-weight:800;padding:0 6px;font-family:'Baloo 2'}dialog label.ck{display:flex;gap:8px;align-items:center;font-weight:700}dialog label.ck input{width:auto}button.a.ed{background:var(--wine);color:#fff}dialog input{width:100%;min-width:0;border-radius:12px}
+.lg{width:100%;border-collapse:collapse;font-size:.82rem}.lg td,.lg th{text-align:left;padding:6px 8px;border-bottom:1px solid #fff}.lg th{color:var(--wine)}.lgw{overflow-x:auto;background:var(--rose);border-radius:16px;padding:8px}
+.oto{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;font-size:.85rem;font-weight:700;margin:6px 0 2px}.oto label{display:flex;align-items:center;gap:6px;cursor:pointer}.oto input[type=checkbox]{all:revert;accent-color:var(--wine);width:18px;height:18px;margin:0}.oto .tab{padding:4px 12px;font-size:.82rem}#cad.bad{color:#c0152f}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--wine);color:#fff;padding:10px 20px;border-radius:999px;font-weight:800;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:20;max-width:92vw;text-align:center}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.me{display:flex;align-items:center;gap:10px;font-weight:700}
 </style></head><body><div class="w">
 <div class="hd"><h1>📋 Admin Dana Emergency</h1><div class="me"><span id="me"></span><button class="tab" onclick="keluar()">Keluar</button></div></div>
+<div class="oto"><label><input type="checkbox" id="otoOn" checked> 🔄 Auto-refresh tiap 10 detik</label><span id="otoInfo"></span><button class="tab" id="otoNow" type="button">Muat ulang sekarang</button><span id="cad"></span></div>
+<div class="mn"><button class="tab on" data-v="Peng">📋 Pengajuan</button><button class="tab" data-v="Kal">🗓️ Kalender</button><button class="tab" data-v="Log">🔐 Log keamanan</button></div>
+<div id="vPeng">
 <div class="stats" id="stats"></div>
 <div class="tgl"><div class="bar"><b>📅 Tanggal pengajuan:</b>
 <button class="tab w" data-w="hari">Hari ini</button><button class="tab w" data-w="bulan">Bulan ini</button><button class="tab w on" data-w="semua">Semua tanggal</button></div>
@@ -42,6 +58,24 @@ a{color:var(--wine);font-weight:800}
 <div class="bar"><input id="q" placeholder="Cari nama / NIK / kode…" oninput="draw()">
 <span id="ftabs" style="display:contents"></span></div>
 <div id="l"></div></div>
+<div id="vKal" hidden><div class="c"><div class="kn"><button class="tab" onclick="kBln(-1)">◀</button><b id="kJudul"></b><button class="tab" onclick="kBln(1)">▶</button><button class="tab" onclick="kBln(0)">Hari ini</button></div>
+<div style="font-size:.8rem;margin-top:6px"><span class="ch jt">⏰ jatuh tempo</span> <span class="ch tl">⚠️ terlambat</span> <span class="ch aj">📝 diajukan</span> <span class="ch sj">✅ pinjaman disetujui</span></div>
+<div class="kal" id="kGrid"></div></div><div class="c" id="kDetail"><b>Klik tanggal di kalender untuk melihat dan mengubah tanggal pinjaman.</b></div></div>
+<div id="vLog" hidden><div class="c"><b>🔐 Log keamanan (300 kejadian terakhir)</b><p style="font-size:.85rem;margin:4px 0 8px">Mencatat login, login gagal, perubahan status/bunga/tanggal, pembayaran, ekspor, dan penghapusan.</p><p id="lgCek" style="font-weight:800;margin:0 0 8px"></p><div class="lgw" id="lgIsi">Memuat…</div></div></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlgTgl"><b style="font-family:'Baloo 2';font-size:1.25rem" id="dtJudul">Edit pengajuan</b>
+<div id="dtRingkas" style="font-size:.85rem;margin:6px 0 2px"></div>
+<fieldset class="ef"><legend>📅 Tanggal</legend>
+<label>Tanggal pengajuan</label><input type="date" id="dtAju">
+<label>Tanggal pinjaman (disetujui) <span id="dtInfoPinj" style="font-weight:400"></span></label><input type="date" id="dtPinj">
+<label>Jatuh tempo <span style="font-weight:400">(otomatis = tanggal pinjaman + tenor, boleh diubah)</span></label><input type="date" id="dtJt"></fieldset>
+<fieldset class="ef"><legend>💰 Sisa pinjaman</legend>
+<p id="dtSisaInfo" style="font-size:.85rem;margin:8px 0 0"></p>
+<label>Sisa yang benar (Rp) <span style="font-weight:400">· isi 0 untuk melunasi</span></label><input type="text" inputmode="numeric" id="dtSisa" autocomplete="off" placeholder="contoh: 750.000">
+<label class="ck" id="dtResetW" hidden><input type="checkbox" id="dtReset"> Kembalikan ke hitungan otomatis (pokok + bunga + denda − pembayaran)</label></fieldset>
+<label>Alasan perubahan <span style="font-weight:400">(wajib, tercatat di log keamanan)</span></label><input type="text" id="dtAlasan" maxlength="200" placeholder="contoh: koreksi sesuai bukti transfer">
+<p id="dtErr" style="color:#c0152f;font-weight:700;min-height:1.3em;margin:8px 0 0"></p>
+<div class="aksi"><button class="a ok" id="dtSimpan">Simpan perubahan</button><button class="a" onclick="$('#dlgTgl').close()">Batal</button></div></dialog>
 <script>
 let D=[],F='semua';const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -50,7 +84,7 @@ const tglHari=s=>{const [y,m,t]=s.slice(0,10).split('-').map(Number);return `${H
 const jt=p=>{if(!AKTIFTEMPO.includes(p.status)||!p.jatuh_tempo)return '';const n=Math.round((utc(p.jatuh_tempo)-utc(hariIni()))/864e5);
  return `<div>🗓️ Tanggal pengembalian: <b>${tglHari(p.jatuh_tempo)}</b> · <b style="color:${n<0?'#c0152f':n<=3?'#b86b00':'#2d7a4f'}">${n<0?'TERLAMBAT '+(-n)+' hari':n===0?'HARI INI':'sisa '+n+' hari'}</b>${p.pengingat?` · pengingat terkirim: ${esc(p.pengingat)}`:''}</div>`};
 const fin=p=>{const h=p.hit||{};if(['ditolak','perbaikan'].includes(p.status))return p.catatan_admin?`<div class="fin">📝 ${p.status==='perbaikan'?'Yang perlu diperbaiki':'Alasan'}: ${esc(p.catatan_admin)}</div>`:'';
- return `<div class="fin"><div>${h.bungaPersen==null?'📈 Bunga: <b style="color:#c0152f">belum ditentukan</b> — pilih bunga di bawah sebelum menyetujui':`💵 Total yang harus dikembalikan: <b>${rp(h.total)}</b> (pokok ${rp(h.pokok)} + bunga ${h.bungaPersen}% ${rp(h.bunga)})`}</div>${h.telat?`<div style="color:#c0152f">⚠️ Terlambat ${h.telat} hari · denda <b>${rp(h.denda)}</b></div>`:''}${(h.dibayar>0||BERJALAN.includes(p.status)||p.status==='lunas')?`<div>💳 Dibayar: <b>${rp(h.dibayar)}</b> · sisa tagihan: <b>${rp(h.sisa)}</b></div>`:''}${(p.bayar||[]).length?`<div style="font-size:.82rem;opacity:.85">Riwayat: ${p.bayar.map(b=>`${tglTeks(b.waktu).replace(/^[^,]+, /,'')} ${rp(b.jumlah)}`).join(' · ')}</div>`:''}</div>`};
+ return `<div class="fin"><div>${h.bungaPersen==null?'📈 Bunga: <b style="color:#c0152f">belum ditentukan</b> — pilih bunga di bawah sebelum menyetujui':`💵 Total yang harus dikembalikan: <b>${rp(h.total)}</b> (pokok ${rp(h.pokok)} + bunga ${h.bungaPersen}% ${rp(h.bunga)})`}</div>${h.telat?`<div style="color:#c0152f">⚠️ Terlambat ${h.telat} hari · denda <b>${rp(h.denda)}</b></div>`:''}${(h.dibayar>0||BERJALAN.includes(p.status)||p.status==='lunas')?`<div>💳 Dibayar: <b>${rp(h.dibayar)}</b> · sisa tagihan: <b>${rp(h.sisa)}</b>${h.manual?' <span style="font-size:.78rem;background:#fff3c4;border-radius:8px;padding:2px 7px">✏️ ditetapkan admin</span>':''}</div>`:''}${(p.bayar||[]).length?`<div style="font-size:.82rem;opacity:.85">Riwayat: ${p.bayar.map(b=>`${tglTeks(b.waktu).replace(/^[^,]+, /,'')} ${rp(b.jumlah)}`).join(' · ')}</div>`:''}</div>`};
 const tglTeks=s=>{if(!s)return '-';const [d,j='00:00']=String(s).split(' '),[y,m,t]=d.split('-').map(Number);return `${HARI[new Date(Date.UTC(y,m-1,t)).getUTCDay()]}, ${t} ${BLN[m-1]} ${y} pukul ${j.slice(0,5).replace(':','.')} WIB`};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const wa=n=>{n=String(n).replace(/\D/g,'');return 'https://wa.me/'+(n.startsWith('0')?'62'+n.slice(1):n)};
@@ -76,11 +110,19 @@ $('#xl').onclick=()=>{const u=new URLSearchParams({dari:DR,sampai:SD,status:F===
 const tglOk=p=>{const t=String(p.dibuat||'').slice(0,10);return(!DR||t>=DR)&&(!SD||t<=SD)};
 async function api(u,o){const r=await fetch(u,o);if(r.status===401){location.href='/login';throw new Error('Sesi habis')}return r}
 async function keluar(){await fetch('/api/logout',{method:'POST'});location.href='/login'}
-async function load(){
- try{const r=await api('/api/admin/list');const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));D=j;draw()}
- catch(e){document.getElementById('l').innerHTML='<div class="c"><b>Gagal memuat data pengajuan.</b><br>'+esc(e.message)+'<br>Pastikan membuka lewat alamat server (misal http://localhost:3000/admin), bukan membuka file admin.html langsung.</div>'}
+let SUDAH=false,MUAT=false;
+async function load(auto){
+ if(auto&&MUAT)return;MUAT=true;
+ try{const r=await api('/api/admin/list'+(auto?'?auto=1':''));const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+  const ada=new Set(D.map(x=>x.id)),baru=SUDAH?j.filter(x=>!ada.has(x.id)).length:0,sama=JSON.stringify(j)===JSON.stringify(D);
+  if(baru>0)kabarBaru(baru);
+  if(!sama){D=j;draw();if(!$('#vKal').hidden)kal();if(!$('#vLog').hidden)muatLog()}
+  SUDAH=true;if(auto)$('#otoInfo').textContent='Diperbarui '+jam()}
+ catch(e){if(auto)$('#otoInfo').textContent='⚠ gagal menyegarkan, mencoba lagi…';
+  else document.getElementById('l').innerHTML='<div class="c"><b>Gagal memuat data pengajuan.</b><br>'+esc(e.message)+'<br>Pastikan membuka lewat alamat server (misal http://localhost:3000/admin), bukan membuka file admin.html langsung.</div>'}
+ finally{MUAT=false}
 }
-api('/api/admin/me').then(r=>r.json()).then(j=>{document.getElementById('me').textContent='👤 '+j.username+' · '+j.total+' pengajuan di database'}).catch(()=>{})
+let ADM='';api('/api/admin/me').then(r=>r.json()).then(j=>{ADM=j.username;document.getElementById('me').textContent='👤 '+j.username+' · '+j.total+' pengajuan di database'}).catch(()=>{})
 function draw(){
  const q=document.getElementById('q').value.toLowerCase();
  const DT=D.filter(tglOk);
@@ -90,11 +132,11 @@ function draw(){
  $('#ket').textContent=(DR||SD)?`Menampilkan pengajuan ${DR?'dari '+tp(DR):''} ${SD?'sampai '+tp(SD):''}`.replace(/\s+/g,' '):'Menampilkan semua tanggal';
  document.getElementById('l').innerHTML=DT.filter(p=>(F==='semua'||p.status===F)&&(p.nama+p.nik+p.kode).toLowerCase().includes(q)).map(p=>`
 <div class="c"><div class="top"><b>${esc(p.nama)} · ${esc(p.kode)}</b><span class="b ${p.status}">${(ST[p.status]||['',p.status]).join(' ')}</span></div>
-<div class="g"><div>NIK: ${esc(p.nik)}</div><div>Pinjaman: <b>${rp(p.jumlah)}</b> / ${p.tenor} hari</div>
+<div class="g"><div>NIK: ${esc(p.nik)}</div><div>Pinjaman: <b>${rp(p.jumlah)}</b> / ${tt(p)}</div>
 <div>🕒 Diajukan: <b>${tglTeks(p.dibuat)}</b></div>${jt(p)}<div>WA: <a href="${wa(p.wa)}" target="_blank">${esc(p.wa)}</a></div>
 <div>Kontak 1: ${esc(p.kontak1_nama)} (${esc(p.kontak1_telp)})</div><div>Kontak 2: ${esc(p.kontak2_nama)} (${esc(p.kontak2_telp)})</div>
-<div>🏠 ${esc(p.alamat_rumah)} — <a href="${esc(p.gmaps_rumah)}" target="_blank" rel="noopener">buka peta</a></div>
-<div>🏢 ${esc(p.alamat_kerja)} — <a href="${esc(p.gmaps_kerja)}" target="_blank" rel="noopener">buka peta</a></div></div>
+<div>🏠 ${esc(p.alamat_rumah)} — ${p.gmaps_rumah?`<a href="${esc(p.gmaps_rumah)}" target="_blank" rel="noopener">buka peta</a>`:'<i>alamat diketik manual (tanpa titik peta)</i>'}</div>
+<div>🏢 ${esc(p.alamat_kerja)} — ${p.gmaps_kerja?`<a href="${esc(p.gmaps_kerja)}" target="_blank" rel="noopener">buka peta</a>`:'<i>alamat diketik manual (tanpa titik peta)</i>'}</div></div>
 ${fin(p)}<div class="ph">${[['foto_ktp','KTP'],['foto_selfie','Selfie + KTP'],['tanda_tangan','Tanda tangan']].map(([k,n])=>`<figure><a href="/api/admin/file/${esc(p[k])}" target="_blank"><img src="/api/admin/file/${esc(p[k])}"></a>${n}</figure>`).join('')}</div>
 <div style="margin-top:8px;font-size:.88rem">WA persetujuan: ${p.wa_terkirim?'✅ terkirim':(AKTIFTEMPO.includes(p.status)?'❌ belum terkirim':'— (dikirim saat disetujui)')} · <a href="/pdf/${esc(p.pdf_token)}.pdf" target="_blank">Lihat PDF</a></div>
 ${p.wa_info?`<div style="font-size:.82rem;margin-top:4px;opacity:.9">📱 ${esc(p.wa_info)}</div>`:''}
@@ -105,7 +147,7 @@ ${BERJALAN.includes(p.status)||p.status==='lunas'?'':`<button class="a ok" oncli
 ${LANJUT[p.status]?`<button class="a no" onclick="st(${p.id},'${LANJUT[p.status]}')">➡ Lanjut: ${ST[LANJUT[p.status]][1]}</button>`:''}
 ${p.status!=='menunggu'?`<button class="a" onclick="st(${p.id},'menunggu')">Reset</button>`:''}</div>
 <div class="aksi">${BERJALAN.includes(p.status)?`<button class="a ok" onclick="bayar(${p.id})">💳 Catat pembayaran</button>`:''}${AKTIFTEMPO.includes(p.status)?`<button class="a" onclick="ingat(${p.id},this)">⏰ Kirim pengingat (H-1 / H)</button>`:''}
-${AKTIFTEMPO.includes(p.status)?`<button class="a" onclick="ulang(${p.id},this)">Kirim ulang WA persetujuan</button>`:''}<button class="a del" onclick="hapus(${p.id})">🗑 Hapus</button></div></div>`).join('')||'<p>Belum ada data.</p>'}
+${AKTIFTEMPO.includes(p.status)?`<button class="a" onclick="ulang(${p.id},this)">Kirim ulang WA persetujuan</button>`:''}<button class="a ed" onclick="editTgl(${p.id})">✏️ Edit</button><button class="a del" onclick="hapus(${p.id})">🗑 Hapus</button></div></div>`).join('')||'<p>Belum ada data.</p>'}
 async function st(id,s){
  const p=D.find(x=>x.id===id);let catatan;if(!p||!ST[s])return;
  if(s===p.status&&s!=='menunggu'&&!confirm(`Status sudah "${ST[s][1]}". Kirim ulang pemberitahuan WhatsApp?`))return;
@@ -151,5 +193,105 @@ async function tes(){
  const wa=prompt('Nomor WhatsApp untuk tes (contoh 0812xxxxxxx):','');if(!wa)return;
  try{const r=await (await api('/api/admin/tes-kirim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wa})})).json();
   alert(`WhatsApp: ${r.wa.ok?'BERHASIL':'GAGAL'} - ${r.wa.info}\n\nToken Fonnte terisi: ${r.fonnteToken?'ya':'TIDAK'}\nBASE_URL publik (https): ${r.baseUrlPublik?'ya, link unduh PDF ikut dikirim':'belum'}\n\nCek HP penerima: kalau teks masuk tapi file PDF tidak ada, paket Fonnte belum mendukung media.`)}catch(e){alert('Gagal: '+e.message)}}
-load();
+// ---- menu: Pengajuan / Kalender / Log keamanan
+document.querySelectorAll('.tab[data-v]').forEach(t=>t.onclick=()=>{
+ document.querySelectorAll('.tab[data-v]').forEach(x=>x.classList.toggle('on',x===t));
+ ['Peng','Kal','Log'].forEach(v=>$('#v'+v).hidden=v!==t.dataset.v);
+ if(t.dataset.v==='Kal')kal();if(t.dataset.v==='Log')muatLog()});
+async function muatLog(){
+ try{const r=await api('/api/admin/audit');const j=await r.json();if(!r.ok)throw new Error(j.error||'gagal');
+  api('/api/admin/audit/cek').then(x=>x.json()).then(c=>{$('#lgCek').innerHTML=c.utuh?`<span style="color:#2d7a4f">✔ Integritas log utuh (${c.total} baris berantai terverifikasi)</span>`:`<span style="color:#c0152f">✖ LOG TERINDIKASI DIUBAH (mulai baris #${c.rusakId}). Segera periksa server dan ganti semua password.</span>`}).catch(()=>{});
+  $('#lgIsi').innerHTML='<table class="lg"><tr><th>Waktu (WIB)</th><th>Admin</th><th>Kejadian</th><th>Rincian</th><th>IP</th></tr>'+j.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.admin)}</td><td><b${/gagal/.test(x.aksi)?' style="color:#c0152f"':''}>${esc(x.aksi)}</b></td><td>${esc(x.rincian)}</td><td>${esc(x.ip)}</td></tr>`).join('')+'</table>'}
+ catch(e){$('#lgIsi').textContent='Gagal memuat log: '+e.message}}
+// ---- kalender: jatuh tempo, pengajuan, dan pinjaman disetujui per tanggal
+let KB=hariIni().slice(0,7),KT=null;
+const addD=(s,n)=>new Date(utc(s)+n*864e5).toISOString().slice(0,10);
+const tt=p=>p.tenor_satuan==='bulan'?`${p.tenor_jumlah} bulan`:p.tenor_satuan==='minggu'?`${p.tenor_jumlah} minggu`:`${p.tenor} hari`;
+const tambahBulan=(s,n)=>{const[y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1)),ak=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(d,ak));return x.toISOString().slice(0,10)};
+const tambahTenor=(s,p)=>p.tenor_satuan==='bulan'?tambahBulan(s,p.tenor_jumlah):p.tenor_satuan==='minggu'?addD(s,7*p.tenor_jumlah):addD(s,p.tenor);
+function kBln(n){if(n===0){KB=hariIni().slice(0,7);KT=hariIni()}else{let [y,m]=KB.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}KB=y+'-'+pad(m);KT=null}kal()}
+function kEv(){const ev={},add=(d,k,p)=>{if(!d)return;d=String(d).slice(0,10);(ev[d]=ev[d]||{jt:[],aj:[],sj:[]})[k].push(p)};
+ D.forEach(p=>{add(p.dibuat,'aj',p);if(BERTEMPO_UI.includes(p.status)||p.status==='lunas')add(p.disetujui_pada,'sj',p);if(AKTIFTEMPO.includes(p.status))add(p.jatuh_tempo,'jt',p)});return ev}
+const BERTEMPO_UI=['disetujui','menunggu_pencairan','dicairkan','masa_pembayaran'];
+function kal(){
+ const [y,m]=KB.split('-').map(Number),h=hariIni(),ev=kEv(),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+ $('#kJudul').textContent=BLN[m-1]+' '+y;let g=HARI.map(x=>`<div class="h">${x.slice(0,3)}</div>`).join('');
+ for(let i=0;i<first;i++)g+='<div class="d k"></div>';
+ for(let d=1;d<=n;d++){const t=`${y}-${pad(m)}-${pad(d)}`,e=ev[t]||{jt:[],aj:[],sj:[]};
+  g+=`<div class="d${t===h?' ini':''}${t===KT?' pil':''}" onclick="kPilih('${t}')"><b>${d}</b>${e.jt.length?`<span class="ch ${t<h?'tl':'jt'}">${t<h?'⚠️':'⏰'} ${e.jt.length}</span>`:''}${e.sj.length?`<span class="ch sj">✅ ${e.sj.length}</span>`:''}${e.aj.length?`<span class="ch aj">📝 ${e.aj.length}</span>`:''}</div>`}
+ $('#kGrid').innerHTML=g;if(KT&&KT.startsWith(KB))kPilih(KT,1)}
+function kPilih(t,tanpaRender){KT=t;if(!tanpaRender)kal();const e=kEv()[t]||{jt:[],aj:[],sj:[]},h=hariIni();
+ const blok=(jud,arr)=>arr.length?`<div style="margin-top:10px"><b>${jud} (${arr.length})</b>${arr.map(p=>`<div class="it"><span><b>${esc(p.nama)}</b> · ${esc(p.kode)} · ${rp(p.jumlah)} / ${tt(p)} · <span class="b ${p.status}">${(ST[p.status]||['',p.status]).join(' ')}</span></span><button class="a ed" style="margin:0" onclick="editTgl(${p.id})">✏️ Edit</button></div>`).join('')}</div>`:'';
+ $('#kDetail').innerHTML=`<b style="font-family:'Baloo 2';font-size:1.1rem">${tglHari(t)}${t===h?' (hari ini)':''}</b>`+(blok(t<h?'⚠️ Lewat jatuh tempo':'⏰ Jatuh tempo',e.jt)+blok('✅ Pinjaman disetujui',e.sj)+blok('📝 Pengajuan masuk',e.aj)||'<p>Tidak ada kejadian pada tanggal ini.</p>')}
+// ---- edit pengajuan: tanggal + sisa pinjaman dalam satu jendela
+let ETID=null,ESISA0=0,ED0={};
+const angkaId=v=>String(v).replace(/\D/g,'');
+$('#dtSisa').oninput=e=>{const d=angkaId(e.target.value);e.target.value=d?Number(d).toLocaleString('id-ID'):''};
+$('#dtReset').onchange=()=>{$('#dtSisa').disabled=$('#dtReset').checked};
+function editTgl(id){const p=D.find(x=>x.id===id);if(!p)return;ETID=id;const h=p.hit||{};
+ $('#dtJudul').textContent='Edit · '+p.nama+' ('+p.kode+')';
+ $('#dtRingkas').innerHTML=`Status: <b>${(ST[p.status]||['',p.status]).join(' ')}</b> · Pinjaman ${rp(p.jumlah)} / ${tt(p)}${h.bungaPersen!=null?` · total kembali ${rp(h.total)}`:''}`;
+ // tanggal
+ $('#dtAju').value=String(p.dibuat||'').slice(0,10);$('#dtAju').max=hariIni();
+ const bisa=BERTEMPO_UI.includes(p.status)&&!!p.disetujui_pada;
+ $('#dtPinj').value=bisa?p.disetujui_pada.slice(0,10):'';$('#dtPinj').disabled=!bisa;$('#dtPinj').max=hariIni();
+ $('#dtInfoPinj').textContent=bisa?'':'(baru ada setelah disetujui)';
+ $('#dtJt').value=p.jatuh_tempo||'';$('#dtJt').disabled=!bisa;
+ ED0={aju:$('#dtAju').value,pinj:$('#dtPinj').value,jt:$('#dtJt').value};
+ $('#dtPinj').onchange=()=>{if($('#dtPinj').value)$('#dtJt').value=tambahTenor($('#dtPinj').value,p)};
+ // sisa pinjaman
+ const bs=BERJALAN.includes(p.status);ESISA0=Number(h.sisa||0);
+ $('#dtReset').checked=false;$('#dtResetW').hidden=!(bs&&h.manual);
+ $('#dtSisa').disabled=!bs;$('#dtSisa').value=bs?ESISA0.toLocaleString('id-ID'):'';
+ $('#dtSisaInfo').innerHTML=bs?`Dibayar <b>${rp(h.dibayar)}</b>${h.denda?` · denda ${rp(h.denda)}`:''} · sisa saat ini <b>${rp(h.sisa)}</b>${h.manual?' <span style="background:#fff3c4;border-radius:8px;padding:2px 7px;font-size:.78rem">✏️ ditetapkan admin</span><br>Hitungan otomatis: <b>'+rp(h.sisaOtomatis)+'</b> (pokok + bunga '+rp(h.total)+' + denda '+rp(h.denda)+' − dibayar '+rp(h.dibayar)+')':''}<br><span style="opacity:.8">Setelah sisa ditetapkan manual, denda tidak bertambah lagi dan pembayaran berikutnya mengurangi sisa.</span>`
+  :(p.status==='lunas'?'Pinjaman sudah lunas (sisa Rp 0).':'Sisa pinjaman baru bisa diubah setelah dana dicairkan.');
+ $('#dtAlasan').value='';$('#dtErr').textContent='';
+ $('#dlgTgl').showModal()}
+const kirimAdmin=async(u,b)=>{const r=await api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j};
+$('#dtSimpan').onclick=async()=>{const p=D.find(x=>x.id===ETID);if(!p)return;const err=t=>{$('#dtErr').textContent=t};err('');
+ const alasan=$('#dtAlasan').value.trim();if(alasan.length<3){err('Alasan wajib diisi (min. 3 huruf).');return}
+ const bT={alasan};let tglUbah=false;
+ const aju=$('#dtAju').value;if(aju&&aju!==ED0.aju){bT.pengajuan=aju;tglUbah=true}
+ if(!$('#dtPinj').disabled){const pj=$('#dtPinj').value,jt2=$('#dtJt').value;
+  if(pj&&pj!==ED0.pinj){bT.pinjaman=pj;tglUbah=true}if(jt2&&jt2!==ED0.jt){bT.jatuh_tempo=jt2;tglUbah=true}}
+ let bS=null;
+ if(!$('#dtResetW').hidden&&$('#dtReset').checked)bS={reset:true,alasan};
+ else if(!$('#dtSisa').disabled){const raw=angkaId($('#dtSisa').value);
+  if(raw===''){err('Isi nominal sisa pinjaman (0 untuk melunasi).');return}
+  if(Number(raw)!==ESISA0)bS={sisa:Number(raw),alasan}}
+ if(!tglUbah&&!bS){err('Belum ada yang diubah.');return}
+ const ring=[];if(tglUbah)ring.push('• Tanggal akan diperbarui');
+ if(bS)ring.push(bS.reset?'• Sisa kembali ke hitungan otomatis':`• Sisa pinjaman: ${rp(ESISA0)} → ${rp(bS.sisa)}${bS.sisa===0?'  (pinjaman jadi LUNAS)':''}`);
+ if(!confirm(`Simpan perubahan untuk ${p.nama} (${p.kode})?\n\n${ring.join('\n')}\n\nAlasan: ${alasan}`))return;
+ $('#dtSimpan').disabled=true;const selesai=[];let jT=null,jS=null;
+ try{
+  if(tglUbah){jT=await kirimAdmin(`/api/admin/${ETID}/tanggal`,bT);selesai.push('tanggal')}
+  if(bS){jS=await kirimAdmin(`/api/admin/${ETID}/sisa`,bS);selesai.push('sisa pinjaman')}
+  $('#dlgTgl').close();await load();if(!$('#vKal').hidden)kal();
+  alert('Perubahan tersimpan.'+(jT&&jT.jatuh_tempo?'\nJatuh tempo: '+tglHari(jT.jatuh_tempo)+' (pengingat H-1 dan H mengikuti tanggal ini).':'')+(jS?(jS.lunas?'\nSisa 0: pinjaman LUNAS.':'\nSisa pinjaman sekarang '+rp(jS.sisa)+'.'):''))}
+ catch(e){
+  if(selesai.length){$('#dlgTgl').close();await load();if(!$('#vKal').hidden)kal();alert(`Sudah tersimpan: ${selesai.join(', ')}.\nBagian berikutnya GAGAL: ${e.message}\n\nBuka Edit lagi untuk mengulang bagian yang gagal.`)}
+  else err(e.message)}
+ $('#dtSimpan').disabled=false};
+// ---- auto-refresh: tanya server "ada perubahan?" tiap 10 detik (ringan, tanpa membuka data pribadi). Daftar dimuat ulang HANYA bila ada perubahan.
+// Tidak memperpanjang sesi (tab yang ditinggalkan tetap logout otomatis), tidak menambah baris log, dan ditunda selama kamu sedang mengisi/memilih sesuatu.
+const OTO_MS=10000,TITLE0=document.title;let VER=null,BELUM=0;
+const jam=()=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+const pf=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11,16).replace(':','.'):'belum ada';
+function cadStatus(c){const e=$('#cad');if(!c||!c.aktif){e.className='bad';e.textContent='⚠️ Cadangan otomatis MATI (isi BACKUP_PASS di .env)';return}
+ e.className=c.galat?'bad':'';e.textContent=c.galat?'⚠️ Cadangan gagal: '+c.galat:`💾 Cadangan otomatis aktif · harian 00.00: ${pf(c.harian)} · pengajuan baru: ${pf(c.pengajuan)}`}
+let tT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,7000)}
+function kabarBaru(n){toast(`🔔 ${n} pengajuan baru masuk`);if(document.hidden){BELUM+=n;document.title=`(${BELUM}) ${TITLE0}`}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){BELUM=0;document.title=TITLE0;poll()}});
+const sibuk=()=>{const a=document.activeElement;return !!$('#dlgTgl').open||!!(a&&a.closest&&a.closest('#l')&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))};
+async function poll(paksa){
+ if(!paksa&&(!$('#otoOn').checked||sibuk()))return;
+ try{const r=await api('/api/admin/versi'),j=await r.json();if(!r.ok)throw new Error();
+  cadStatus(j.cadangan);if(ADM)$('#me').textContent='👤 '+ADM+' · '+j.total+' pengajuan di database';
+  if(!paksa&&j.v===VER){$('#otoInfo').textContent='Diperbarui '+jam();return}
+  VER=j.v;await load(true)}
+ catch(e){$('#otoInfo').textContent='⚠ gagal menyegarkan, mencoba lagi…'}}
+$('#otoOn').onchange=()=>{$('#otoInfo').textContent=$('#otoOn').checked?'':'Dijeda';if($('#otoOn').checked)poll()};
+$('#otoNow').onclick=()=>poll(true);
+api('/api/admin/versi').then(r=>r.json()).then(j=>{VER=j.v;cadStatus(j.cadangan)}).catch(()=>{}).finally(()=>{load();setInterval(poll,OTO_MS)});
 </script></body></html>

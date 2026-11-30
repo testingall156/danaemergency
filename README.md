@@ -40,7 +40,7 @@ Buka `.env` dengan Notepad / editor teks lalu isi:
 | Isi | Keterangan |
 |---|---|
 | `ADMIN_USER` | Username admin pertama, misal `admin` |
-| `ADMIN_PASS` | Password admin pertama, **minimal 8 karakter** dan bukan password contoh |
+| `ADMIN_PASS` | Password admin pertama, **minimal 12 karakter**, memuat 3 dari 4 jenis (huruf kecil/besar, angka, simbol), dan bukan password contoh |
 | `OWNER_NAME` | Nama pemberi dana, tercetak di surat perjanjian |
 | `BASE_URL` | Alamat situs. Lokal: `http://localhost:3000` |
 | `FONNTE_TOKEN` | Token dari dashboard Fonnte (untuk kirim WhatsApp) |
@@ -122,7 +122,7 @@ Lalu restart server. Username tidak peka huruf besar/kecil, password tetap peka.
 
 | Masalah | Solusi |
 |---|---|
-| `Belum ada akun admin` saat start | `ADMIN_PASS` masih password contoh atau kurang dari 8 karakter. Ubah di `.env`, atau jalankan `npm run admin -- user pass` |
+| `Belum ada akun admin` saat start | `ADMIN_PASS` masih password contoh, kurang dari 12 karakter, atau terlalu mudah ditebak. Ubah di `.env`, atau jalankan `npm run admin -- user pass` |
 | Port sudah dipakai | Ganti `PORT` di `.env` |
 | `npm install` gagal di `better-sqlite3` | Pakai Node.js LTS (20 atau 22). Di Windows kalau masih gagal, pasang "Desktop development with C++" dari Visual Studio Build Tools |
 | Login selalu kembali ke halaman login di server online | `BASE_URL` belum `https://`, atau lupa `TRUST_PROXY=1` di belakang proxy |
@@ -136,7 +136,7 @@ Lalu restart server. Username tidak peka huruf besar/kecil, password tetap peka.
 - **Header keamanan** (CSP, anti-iframe, dll.) dipasang otomatis di semua halaman.
 - Pengaturan opsional di `.env`:
   - `MAKS_PENGAJUAN_PER_JAM=10` : batas pengajuan berhasil per IP per jam.
-  - `CAPTCHA_TTL_DETIK=300` : masa berlaku kode captcha.
+  - `CAPTCHA_TTL_DETIK=90` : masa berlaku kode captcha di server (browser mengganti kode otomatis tiap 20 detik).
   - `TRUST_PROXY=1` : wajib diisi bila server berada di belakang ngrok/hosting agar batas per IP membaca alamat pengunjung yang benar.
 
 ## Bunga, simulasi, dan notifikasi WhatsApp
@@ -155,8 +155,10 @@ Pengingat H-1 dan H berlaku untuk status Disetujui, Menunggu pencairan, Dana tel
 
 Atur denda di `.env`:
 
-- `DENDA_PERSEN_PER_HARI=0.5` : denda per hari terlambat, dari jumlah pinjaman (pokok).
-- `DENDA_MAKS_PERSEN=100` : batas total denda, dari jumlah pinjaman.
+- `DENDA_RUPIAH_PER_HARI=15000` : denda tetap per hari terlambat, dalam rupiah (default Rp 15.000).
+- `PEMBAYARAN_BANK=BCA`, `PEMBAYARAN_REKENING=7125323146`, `PEMBAYARAN_ATAS_NAMA=Robecca Ester Mariana` : tujuan pembayaran yang dicantumkan di WhatsApp persetujuan dan pengingat (sudah terisi default; ubah di sini bila rekening ganti).
+- `DENDA_MAKS_PERSEN=100` : batas total denda, dalam % dari jumlah pinjaman (0 = tanpa batas).
+- `DENDA_BERLAKU_MULAI=2026-11-26` : (opsional) pengajuan yang dibuat sebelum tanggal ini tetap memakai denda lama (`DENDA_PERSEN_PER_HARI`, % pokok per hari) sesuai surat yang dulu ditandatangani. Kosongkan bila aturan baru berlaku untuk semua.
 
 **Alur status** (panel admin, tombol **Lanjut** atau pilih manual):
 Menunggu pemeriksaan → Sedang diverifikasi → (Membutuhkan perbaikan data) → Disetujui / Ditolak → Menunggu pencairan → Dana telah dicairkan → Dalam masa pembayaran → Lunas.
@@ -181,3 +183,75 @@ Kunci ini memang terlihat di browser (sifat Google Maps JavaScript), karena itu 
 Saat status berubah ke **Disetujui**, server mengirim PDF otomatis dengan parameter `url` + `filename` (cara yang sama seperti contoh API Fonnte). Syaratnya `BASE_URL` di `.env` berupa alamat publik `https://...` supaya Fonnte bisa mengunduh PDF. Kalau belum publik atau ditolak, server otomatis mencoba unggah file langsung, lalu teks + link.
 
 Contoh mandiri untuk uji coba: `contoh-kirim-pdf.php` dan `contoh-kirim-pdf.js`. Token diambil dari environment `FONNTE_TOKEN`, bukan ditulis di file.
+
+## Kalender dan ubah tanggal pinjaman (admin)
+
+Menu **🗓️ Kalender** di panel admin menampilkan per tanggal: jatuh tempo (⏰, merah ⚠️ bila sudah lewat), pengajuan masuk (📝), dan pinjaman disetujui (✅). Klik tanggal untuk melihat daftar peminjamnya.
+
+Tombol **✏️ Ubah tanggal** (di kartu pengajuan maupun kalender) membuka form untuk mengubah tanggal pengajuan, tanggal pinjaman (disetujui), dan jatuh tempo. Jatuh tempo otomatis = tanggal pinjaman + tenor, tetapi boleh diubah. **Alasan wajib diisi** dan perubahan tercatat di Log keamanan. Setelah tanggal berubah, jadwal pengingat H-1 dan H dihitung ulang.
+
+## Auto-refresh panel admin
+
+Panel `/admin` memeriksa perubahan ke server **tiap 10 detik** dan memuat ulang daftar **hanya bila ada yang berubah** (pengajuan baru, status/bunga/tanggal/pembayaran diubah admin lain, atau pergantian hari yang mengubah denda). Pengajuan baru memunculkan pemberitahuan 🔔, dan judul tab diberi angka bila tab sedang di latar belakang.
+
+- Kotak **🔄 Auto-refresh** bisa dimatikan sementara; tombol **Muat ulang sekarang** memaksa muat ulang.
+- Ditunda otomatis selama kamu sedang memilih/mengisi sesuatu di kartu pengajuan atau dialog ubah tanggal, supaya pilihanmu tidak hilang.
+- Pemeriksaan ini **tidak memperpanjang sesi** (tab admin yang ditinggalkan tetap logout setelah `SESI_IDLE_MENIT`) dan **tidak menambah baris di Log keamanan**.
+
+## Cadangan otomatis
+
+Server membuat cadangan terenkripsi (AES-256-GCM: database + semua foto + PDF) dengan dua mekanisme:
+
+1. **Setiap kali pengajuan baru berhasil disimpan** (jenis `pengajuan`). Berjalan di latar belakang; bila beberapa pengajuan masuk bersamaan, cadangan digabung sehingga file terakhir selalu memuat semuanya. Gagal membuat cadangan tidak pernah menggagalkan pengajuan peminjam.
+2. **Setiap hari pukul 00.00 WIB** (jenis `harian`). Bila server mati atau komputer tidur saat tengah malam, cadangan hari itu dibuat begitu server hidup lagi.
+
+Nama file: `danaemergency-harian-YYYYMMDD-HHMMSS.debk` dan `danaemergency-pengajuan-YYYYMMDD-HHMMSS.debk` (WIB), di folder `cadangan/`. Cadangan harian dan per-pengajuan dihitung terpisah (`CADANGAN_SIMPAN`=14 dan `CADANGAN_PENGAJUAN_SIMPAN`=50), jadi banyaknya pengajuan tidak menghapus cadangan harian.
+
+**Cara mengaktifkan:** isi `BACKUP_PASS` di `.env` (min. 12 karakter, beda dari password admin dan `DATA_KEY`), lalu restart. Tanpa itu server memberi peringatan dan cadangan otomatis tidak berjalan. Status terakhir tampil di header panel admin dan di Log keamanan (`backup_otomatis` / `backup_gagal`, pelaku `sistem`).
+
+**Sangat disarankan:** isi `BACKUP_SALIN_KE` dengan folder di drive lain / folder sinkron cloud. Server menyalin tiap cadangan ke sana otomatis. Cadangan di server yang sama tidak menolong bila server rusak atau dicuri.
+
+**Memulihkan:** `npm run cadangan -- --pulihkan <file.debk> <folder-baru>`. Butuh `BACKUP_PASS` **dan** `DATA_KEY` yang sama (kunci tidak ikut dicadangkan, simpan di tempat terpisah). `npm run cadangan` tetap bisa dipakai untuk cadangan manual.
+
+Catatan ukuran: tiap cadangan memuat seluruh foto dan PDF. Bila data sudah ratusan MB, kecilkan `CADANGAN_PENGAJUAN_SIMPAN` atau matikan dengan `BACKUP_OTOMATIS=0`.
+
+## Keamanan
+
+**Apakah captcha sudah mengamankan data?** Tidak. Captcha hanya mencegah robot membanjiri form pengajuan. Ia tidak melindungi data yang sudah tersimpan, panel admin, atau file. Perlindungan data ada di lapisan di bawah ini.
+
+| Lapisan | Yang dilakukan |
+|---|---|
+| Enkripsi data | Nama, NIK, WA, email, kontak darurat, alamat, titik peta, foto KTP/selfie/tanda tangan, dan PDF disimpan **terenkripsi AES-256-GCM**. Bila file database atau folder `data/` bocor, isinya tidak terbaca tanpa kunci. Data lama otomatis dienkripsi saat server pertama kali dijalankan. |
+| Kunci enkripsi | `DATA_KEY` di `.env` (64 hex). Bila kosong, dibuat otomatis di `data/.kunci-enkripsi`. **Cadangkan kunci terpisah dari cadangan database.** Tanpa kunci data tidak bisa dipulihkan. |
+| Login admin | Password di-hash scrypt, blokir 15 menit setelah 5 kali salah (per IP **dan** per username), sesi habis otomatis setelah 30 menit tidak aktif (`SESI_IDLE_MENIT`) atau 8 jam (`SESI_JAM`). |
+| 2FA (kode 6 digit) | `npm run 2fa -- <username>` lalu masukkan kunci ke Google Authenticator/Authy. Kode sekali pakai, tidak bisa dipakai ulang. Matikan: `npm run 2fa -- --matikan <username>`. **Sangat disarankan untuk semua admin.** |
+| Cookie dan CSRF | Cookie `HttpOnly`, `SameSite=Strict`, awalan `__Host-` dan `Secure` di HTTPS. Permintaan ubah data dari situs lain ditolak. |
+| Input form | Server memaksa tipe, panjang, dan format semua isian, jumlah pinjaman bulat Rp 50.000 sampai `PINJAMAN_MAKS`, tenor harian 1-365 / mingguan 1-52 / bulanan 1-12. **Teks surat perjanjian dibuat server**, bukan diterima dari browser, jadi isi perjanjian tidak bisa diubah peminjam. |
+| Berkas | Foto hanya bisa dibuka admin yang login, divalidasi isi aslinya (PNG/JPEG), maks 8 MB, nama berkas acak. PDF hanya lewat tautan rahasia 128-bit dan dibatasi laju. |
+| Log keamanan | Login, login gagal, ubah status/bunga/tanggal, pembayaran, ekspor, hapus tercatat (menu 🔐). |
+| Header | CSP, HSTS (HTTPS), X-Frame-Options, COOP/CORP, `no-store` untuk data admin. |
+
+Yang tetap harus kamu lakukan di server: pakai **HTTPS** (`BASE_URL=https://...`), jalankan di belakang Nginx/Caddy, **cadangkan** `data/` dan kunci secara terpisah, dan setelah migrasi enkripsi pertama **hapus** `data/db.sqlite.cadangan-sebelum-enkripsi` setelah yakin data tampil normal di `/admin`.
+
+## Langkah mengamankan data (urut)
+
+1. `npm start` sekali: data lama otomatis terenkripsi. Cek `/admin`, pastikan semua data dan foto tampil normal.
+2. `npm run periksa`: daftar ✔ / ⚠ / ✖ beserta cara memperbaiki. Ulangi sampai tidak ada ✖.
+3. Pindahkan kunci: salin isi `data/.kunci-enkripsi` ke `.env` sebagai `DATA_KEY=...`, simpan salinan di tempat lain (pengelola password / flashdisk), lalu hapus file kuncinya dari `data/`.
+4. Hapus `data/db.sqlite.cadangan-sebelum-enkripsi` (masih data asli tanpa enkripsi).
+5. Aktifkan 2FA: `npm run 2fa -- <username>`, masukkan kunci ke Google Authenticator/Authy.
+6. Buat admin kedua sebagai cadangan, hapus `ADMIN_PASS` dari `.env`, pakai password panjang (min. 12) yang unik.
+7. Pasang HTTPS (Caddy/Nginx + Let's Encrypt), isi `BASE_URL=https://...`, `NODE_ENV=production`, dan `TRUST_PROXY=1` bila di belakang proxy.
+8. Cadangan terenkripsi: `npm run cadangan` (kata sandi cadangan berbeda dari password admin), salin file `.debk` ke tempat lain. Uji sekali dengan `npm run cadangan -- --pulihkan <file.debk> <folder-baru>`.
+9. Isi `BACKUP_PASS` (dan sebaiknya `BACKUP_SALIN_KE`) di `.env` supaya cadangan otomatis jalan (lihat bagian Cadangan otomatis). Jadwalkan `npm run periksa` mingguan.
+
+**Log audit berantai:** tiap baris log memuat HMAC yang mencakup baris sebelumnya. Bila ada baris yang diubah atau dihapus penyusup, menu 🔐 Log keamanan dan `npm run periksa` menandainya.
+
+
+## Pemeriksaan dan perbaikan keamanan
+- `npm run periksa` : memeriksa konfigurasi (✔ aman, ⚠ perlu perhatian, ✖ berbahaya).
+- `npm run perbaiki` : simulasi perbaikan otomatis. `npm run perbaiki -- --ya` menghapus cadangan lama tanpa enkripsi (hanya bila database sekarang terbukti terbaca) dan baris `ADMIN_PASS` dari `.env`. Tambah `--produksi` untuk mengisi `NODE_ENV=production`.
+- Akun admin yang hanya beda huruf besar/kecil ("admin" dan "Admin") dianggap berbahaya: login kini memilih akun ber-2FA, dan `npm run admin -- --hapus <username>` hanya menghapus yang persis sama hurufnya. Lihat daftar + status 2FA: `npm run admin -- --daftar`.
+
+## Tenor harian, mingguan, bulanan
+Peminjam memilih jenis tenor (Harian / Mingguan / Bulanan) dan lamanya. Batas yang dipaksa server: harian 1-365, mingguan 1-52, bulanan 1-12. Jatuh tempo = tanggal Disetujui + tenor; tenor bulanan memakai kalender (31 Jan + 1 bulan = 28/29 Feb). Pengajuan lama otomatis dianggap harian. Bunga tetap pilihan Admin per pengajuan (tidak bergantung jenis tenor).
