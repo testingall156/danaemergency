@@ -57,7 +57,7 @@ const wajib = ['cadangan-lib.js', 'cadangan-otomatis.js', 'uji-otomatis.js', 'di
 const hilang = wajib.filter(f => !fs.existsSync(path.join(__dirname, f)));
 hilang.length ? tdk('File belum ada: ' + hilang.join(', '), 'Ekstrak danaemergency-update.zip SELURUHNYA ke folder proyek dan pilih Replace/Timpa untuk semua file.') : ok('Semua file update ada');
 const cekIsi = (f, kata, ket) => { try { fs.readFileSync(path.join(__dirname, f), 'utf8').includes(kata) ? ok(f + ': ' + ket) : tdk(f + ' masih VERSI LAMA (' + ket + ' belum ada)', 'Timpa file ' + f + ' dari zip terbaru.'); } catch (e) {} };
-cekIsi('server.js', 'suratPerjanjian', 'surat perjanjian dibuat server'); cekIsi('server.js', 'cadangan-otomatis', 'cadangan otomatis terpasang');
+cekIsi('server.js', 'dokumenSurat', 'surat perjanjian dibuat server'); cekIsi('server.js', 'cadangan-otomatis', 'cadangan otomatis terpasang');
 cekIsi('server.js', 'api/admin/versi', 'auto-refresh terpasang'); cekIsi('kripto.js', 'const ganti', 'penulisan berkas tahan terkunci (Windows)');
 cekIsi('admin.html', 'api/admin/versi', 'panel admin dengan auto-refresh');
 if (/(^|[\\/])(downloads|desktop|onedrive|documents)([\\/]|$)/i.test(__dirname) || /one\s?drive|google drive|dropbox/i.test(__dirname)) per('Folder proyek berada di Downloads/Desktop/OneDrive/Documents', 'Folder seperti ini disinkronkan/dipindai terus-menerus sehingga berkas sering terkunci. Pindahkan ke C:\\danaemergency.');

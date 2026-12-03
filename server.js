@@ -199,23 +199,50 @@ function hitung(p, hari = sekarangWIB().slice(0, 10)) {
 const tglHari = tgl => { const [y, m, t] = String(tgl).slice(0, 10).split('-').map(Number); return `${HARI[new Date(Date.UTC(y, m - 1, t)).getUTCDay()]}, ${t} ${BLN[m - 1]} ${y}`; };
 const tgl = () => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
+// Menggambar surat; k = skala ukuran huruf/jarak. Dokumen ditahan di memori (bufferPages) supaya jumlah halaman bisa dicek sebelum disimpan.
+function gambarPDF(p, k) {
+  const doc = new PDFDocument({ size: 'A4', margins: { top: 38, bottom: 34, left: 46, right: 46 }, bufferPages: true, info: { Title: 'Surat Perjanjian Utang Piutang ' + p.kode } });
+  const L = 46, W = 503, B = 9.8 * k, dok = p.dok, gap = n => { doc.y += n * k; };
+  doc.font('Helvetica-Bold').fontSize(13.5 * k).text('SURAT PERJANJIAN UTANG PIUTANG', L, 38, { width: W, align: 'center' });
+  doc.font('Helvetica').fontSize(9 * k).text('No. ' + p.kode, L, doc.y + 1, { width: W, align: 'center' });
+  gap(3); doc.moveTo(L, doc.y).lineTo(L + W, doc.y).lineWidth(0.8).stroke(); gap(6);
+  doc.fontSize(B).text(dok.pembuka, L, doc.y, { width: W, align: 'justify' }); gap(5);
+  // identitas para pihak: "Label : isi" dua kolom
+  const baris = (label, nilai) => {
+    const v = ': ' + nilai, h = Math.max(doc.heightOfString(label, { width: 88 }), doc.heightOfString(v, { width: 399 })), y0 = doc.y;
+    doc.text(label, 62, y0, { width: 88 }); doc.text(v, 150, y0, { width: 399 }); doc.y = y0 + h + 1.5 * k;
+  };
+  const pihak = (no, rows, sebutan) => {
+    const y0 = doc.y; doc.text(no + '.', L, y0, { width: 16 }); doc.y = y0;
+    rows.forEach(([l, v]) => baris(l, v));
+    doc.text('Untuk selanjutnya disebut ', 62, doc.y, { continued: true, width: 487 }).font('Helvetica-Bold').text(sebutan, { continued: false }).font('Helvetica'); gap(5);
+  };
+  pihak(1, dok.pihak1, 'Pihak Pertama'); pihak(2, dok.pihak2, 'Pihak Kedua');
+  doc.text(dok.sambungan, L, doc.y, { width: W, align: 'justify' }); gap(4);
+  // ketentuan bernomor 1., 2., ...
+  dok.klausul.forEach((t, n) => { const y0 = doc.y; doc.text(`${n + 1}.`, L + 4, y0, { width: 18 }); doc.text(t, L + 24, y0, { width: W - 24, align: 'justify' }); gap(2.5); });
+  gap(2); doc.text(dok.penutup, L, doc.y, { width: W, align: 'justify' }); gap(8);
+  // tanda tangan: Pihak Pertama (peminjam) kiri, Pihak Kedua (pemberi pinjaman) kanan
+  const y = doc.y;
+  doc.font('Helvetica-Bold').text('Pihak Pertama', 80, y).text('Pihak Kedua', 380, y).font('Helvetica').fontSize(8.2 * k).text('(Peminjam)', 80, y + 12 * k).text('(Pemberi pinjaman)', 380, y + 12 * k);
+  try { doc.image(Buffer.from(p.sig.split(',')[1], 'base64'), 72, y + 24 * k, { fit: [130, 46 * k] }); } catch (e) {}
+  const yn = y + 74 * k; doc.fontSize(B);
+  doc.text(p.nama, 80, yn, { width: 230 }).text(E.OWNER_NAME || '', 380, yn, { width: 165 });
+  const tn = Math.max(doc.heightOfString(p.nama, { width: 230 }), doc.heightOfString(E.OWNER_NAME || ' ', { width: 165 }));
+  doc.fontSize(7.6 * k).fillColor('#555').text('Waktu pengajuan (dicatat sistem): ' + tglTeks(p.dibuat), L, yn + tn + 7 * k, { width: W, align: 'center' });
+  return doc;
+}
 function buatPDF(p) {
   return new Promise((ok, fail) => {
     const file = path.join(DATA, 'pdf', p.pdf_token + '.pdf');
-    const doc = new PDFDocument({ margin: 60 }), potongan = [];   // PDF dibuat di memori lalu langsung ditulis TERENKRIPSI: tidak pernah ada PDF polos di disk
-    doc.on('data', c => potongan.push(c)); doc.on('error', fail);
-    doc.fontSize(15).text('SURAT PERJANJIAN PINJAMAN', { align: 'center' }).fontSize(10)
-      .text('No. ' + p.kode, { align: 'center' }).text(tglTeks(p.dibuat), { align: 'center' }).moveDown(1.2).fontSize(10.5);
-    doc.text(`Pihak Pertama (Pemberi Dana): ${E.OWNER_NAME || '-'}`).moveDown(.6);
-    doc.text(String(p.surat || '').slice(0, 3500)).moveDown(.6);
-    doc.fontSize(9.5).text('Waktu pengajuan (dicatat sistem): ' + tglTeks(p.dibuat)).fontSize(10.5).moveDown(1);
-    if (doc.y > 560) doc.addPage();
-    doc.moveDown(2).text('Pihak Pertama', 80, doc.y, { continued: false });
-    const y = doc.y; doc.text('Pihak Kedua', 380, y - 13);
-    try { doc.image(Buffer.from(p.sig.split(',')[1], 'base64'), 360, y + 5, { fit: [160, 80] }); } catch (e) {}
-    doc.text(E.OWNER_NAME || '', 80, y + 90).text(p.nama, 380, y + 90);
-    doc.on('end', () => { try { K.tulisFile(file, Buffer.concat(potongan)); ok(file); } catch (e) { fail(e); } });
-    doc.end();
+    try {
+      // surat dipadatkan ke SATU halaman: coba ukuran normal dulu, kecilkan bertahap bila isi (alamat/nama) panjang; paling kecil tetap boleh lebih dari satu halaman
+      let doc; for (const k of [1, .95, .9, .85, .8, .75, .7]) { doc = gambarPDF(p, k); if (doc.bufferedPageRange().count === 1) break; }
+      const potongan = [];   // PDF dibuat di memori lalu langsung ditulis TERENKRIPSI: tidak pernah ada PDF polos di disk
+      doc.on('data', c => potongan.push(c)); doc.on('error', fail);
+      doc.on('end', () => { try { K.tulisFile(file, Buffer.concat(potongan)); ok(file); } catch (e) { fail(e); } });
+      doc.end();
+    } catch (e) { fail(e); }
   });
 }
 
@@ -348,12 +375,42 @@ const cadangan = require('./cadangan-otomatis').mulai({ db, DATA, E, catat });
 
 // Teks surat perjanjian dibuat di server dari data yang sudah divalidasi. Sebelumnya teks ini dikirim dari browser, sehingga peminjam bisa mengubah isi
 // perjanjian (misal menghapus denda) sebelum ditandatangani. Kalimatnya sama dengan pratinjau di form.
-const suratPerjanjian = (r, lama = false) => `Saya yang bertanda tangan di bawah ini:\nNama : ${r.nama}\nNIK  : ${r.nik}\nNo HP: ${r.wa}\n\nmenyatakan bahwa:\n1. Seluruh data dan dokumen yang saya kirim adalah benar dan milik saya sendiri.\n2. Saya meminjam dana sebesar ${rp(r.jumlah)} kepada owner @emergencydana dan berjanji mengembalikannya dalam ${teksTenor(r)} sejak pengajuan disetujui, beserta ketentuan yang ditetapkan Admin. Rincian pengembalian dan tanggal jatuh tempo diinformasikan lewat WhatsApp saat pengajuan disetujui.\n3. Saya bersedia dihubungi melalui nomor pribadi dan dua kontak yang saya cantumkan.\n4. ${lama ? (DENDA_LAMA > 0 ? `Keterlambatan pengembalian dikenakan denda ${koma(DENDA_LAMA)}% per hari dari jumlah pinjaman (maksimal ${koma(DENDA_MAKS)}%). ` : '') : DENDA > 0 ? `Keterlambatan pengembalian dikenakan denda ${rp(DENDA)} per hari keterlambatan${DENDA_MAKS > 0 ? ` (maksimal ${koma(DENDA_MAKS)}% dari jumlah pinjaman)` : ''}. ` : ''}Keterlambatan atau pelanggaran perjanjian dapat ditindaklanjuti sesuai kesepakatan dengan owner.\n\nSimulasi pinjaman hanya perkiraan; total jika telat bayar bertambah sesuai denda di atas.\n\nPerjanjian ini dibuat secara elektronik tanpa materai dan berlaku berdasarkan tanda tangan yang saya lampirkan.\n\nHari, tanggal, waktu: ${tglTeks(r.dibuat)}`;
+// ---------- isi Surat Perjanjian Utang Piutang (struktur dokumen; digambar jadi PDF oleh buatPDF) ----------
+// Susunan mengikuti contoh surat: PIHAK PERTAMA = peminjam, PIHAK KEDUA = pemberi pinjaman (owner). Isi memakai data pengajuan + aturan yang berlaku (denda dari .env). Teks dari browser TIDAK dipakai.
+const ANGKA = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+const tb = n => n < 12 ? ANGKA[n] : n < 20 ? tb(n - 10) + ' belas' : n < 100 ? tb(Math.floor(n / 10)) + ' puluh' + (n % 10 ? ' ' + tb(n % 10) : '')
+  : n < 200 ? 'seratus' + (n - 100 ? ' ' + tb(n - 100) : '') : n < 1000 ? tb(Math.floor(n / 100)) + ' ratus' + (n % 100 ? ' ' + tb(n % 100) : '')
+  : n < 2000 ? 'seribu' + (n - 1000 ? ' ' + tb(n - 1000) : '') : n < 1e6 ? tb(Math.floor(n / 1e3)) + ' ribu' + (n % 1e3 ? ' ' + tb(n % 1e3) : '')
+  : n < 1e9 ? tb(Math.floor(n / 1e6)) + ' juta' + (n % 1e6 ? ' ' + tb(n % 1e6) : '') : n < 1e12 ? tb(Math.floor(n / 1e9)) + ' miliar' + (n % 1e9 ? ' ' + tb(n % 1e9) : '')
+  : tb(Math.floor(n / 1e12)) + ' triliun' + (n % 1e12 ? ' ' + tb(n % 1e12) : '');
+const terbilang = n => { n = Math.floor(Number(n) || 0); return (n === 0 ? 'nol' : tb(n)) + ' rupiah'; };
+const bagianWaktu = sql => { const [d, j = '00:00'] = String(sql || sekarangWIB()).split(' '), [y, m, t] = d.split('-').map(Number); return { hari: HARI[new Date(Date.UTC(y, m - 1, t)).getUTCDay()], tgl: t, bln: BLN[m - 1], thn: y, jam: j.slice(0, 5).replace(':', '.') }; };
+const dokumenSurat = (r, lama = false) => {
+  const w = bagianWaktu(r.dibuat);
+  const denda = lama ? (DENDA_LAMA > 0 ? `${koma(DENDA_LAMA)}% per hari dari jumlah pinjaman (maksimal ${koma(DENDA_MAKS)}%)` : '')
+    : DENDA > 0 ? `${rp(DENDA)} per hari keterlambatan${DENDA_MAKS > 0 ? ` (maksimal ${koma(DENDA_MAKS)}% dari jumlah pinjaman)` : ''}` : '';
+  const klausul = [
+    `PIHAK PERTAMA akan menerima uang sebesar ${rp(r.jumlah)},- (${terbilang(r.jumlah)}) dari PIHAK KEDUA setelah pengajuan disetujui dan dana dicairkan, yang mana uang tersebut adalah utang atau pinjaman.`,
+    `PIHAK PERTAMA berjanji akan melunasi uang pinjaman kepada PIHAK KEDUA beserta bunga dengan tenggang waktu selama ${teksTenor(r)} terhitung sejak pengajuan disetujui. Tanggal jatuh tempo diinformasikan melalui WhatsApp saat pengajuan disetujui.`,
+    'Besar bunga dan total yang harus dikembalikan ditetapkan PIHAK KEDUA dan diinformasikan melalui WhatsApp saat pengajuan disetujui. Pembayaran dilakukan PIHAK PERTAMA langsung kepada PIHAK KEDUA melalui rekening yang diinformasikan melalui WhatsApp.'];
+  if (denda) klausul.push(`Apabila PIHAK PERTAMA terlambat membayar, PIHAK PERTAMA dikenakan denda ${denda}. Simulasi pinjaman hanya perkiraan; total jika telat bayar bertambah sesuai denda tersebut.`);
+  klausul.push('Seluruh data dan dokumen yang dikirim PIHAK PERTAMA adalah benar dan milik PIHAK PERTAMA sendiri, dan PIHAK PERTAMA bersedia dihubungi melalui nomor pribadi dan dua kontak yang dicantumkan.',
+    'Apabila di kemudian hari PIHAK PERTAMA tidak dapat membayar utang tersebut, penyelesaiannya dilakukan secara musyawarah untuk mufakat; apabila tidak tercapai kesepakatan, diselesaikan melalui jalur hukum yang berlaku di Indonesia.',
+    'Surat Perjanjian ini dibuat secara elektronik dalam 2 (dua) salinan tanpa materai yang mempunyai kekuatan hukum yang sama, masing-masing untuk PIHAK PERTAMA dan PIHAK KEDUA, dan berlaku berdasarkan tanda tangan yang dilampirkan PIHAK PERTAMA.',
+    'Surat Perjanjian ini dibuat dan ditandatangani secara sadar dan tanpa tekanan dari pihak manapun pada hari, tanggal, dan waktu seperti tersebut di atas; PIHAK PERTAMA menyatakan telah membaca, memahami, dan menyetujui seluruh isinya.');
+  return {
+    pembuka: `Pada hari ini ${w.hari} Tanggal ${w.tgl} Bulan ${w.bln} Tahun ${w.thn} (pukul ${w.jam} WIB), kami yang bertanda tangan di bawah ini setuju mengadakan Perjanjian Utang Piutang yaitu:`,
+    pihak1: [['Nama', r.nama], ['NIK', r.nik], ['No. HP', r.wa], ['Alamat', r.alamat_rumah], ['Tempat kerja', r.alamat_kerja]],
+    pihak2: [['Nama', E.OWNER_NAME || '-'], ...(E.OWNER_PEKERJAAN ? [['Pekerjaan', E.OWNER_PEKERJAAN]] : []), ...(E.OWNER_ALAMAT ? [['Alamat', E.OWNER_ALAMAT]] : []), ['Sebagai', 'Pemberi pinjaman (owner @emergencydana)']],
+    sambungan: 'Maka melalui surat perjanjian ini disetujui oleh Kedua Belah Pihak ketentuan-ketentuan sebagaimana tercantum di bawah ini:',
+    klausul,
+    penutup: 'Demikianlah surat perjanjian utang-piutang ini dibuat dalam keadaan sehat jasmani dan rohani dan untuk dijadikan sebagai pegangan hukum bagi masing-masing pihak.' };
+};
 const PINJAMAN_MIN = 50000, PINJAMAN_MAKS = +E.PINJAMAN_MAKS || 1e9, TENOR_MAKS = { hari: 365, minggu: 52, bulan: 12 };   // batas yang sama dengan form (min Rp 50.000; tenor harian 1-365, mingguan 1-52, bulanan 1-12) tapi dipaksa di server
 const teks = (v, min, maks) => { if (typeof v !== 'string') return null; v = v.trim(); return v.length >= min && v.length <= maks ? v : null; };
 
 // ---------- publik ----------
-app.get('/api/konfigurasi', (q, r) => r.json({ bungaOpsi: BUNGA_OPSI, denda: DENDA, dendaMaks: DENDA_MAKS, gmapsKey: E.GOOGLE_MAPS_API_KEY || '' }));   // untuk simulasi & peta di form
+app.get('/api/konfigurasi', (q, r) => r.json({ bungaOpsi: BUNGA_OPSI, denda: DENDA, dendaMaks: DENDA_MAKS, owner: E.OWNER_NAME || '', ownerPekerjaan: E.OWNER_PEKERJAAN || '', ownerAlamat: E.OWNER_ALAMAT || '', gmapsKey: E.GOOGLE_MAPS_API_KEY || '' }));   // untuk simulasi & peta di form
 // ---- daftar wilayah (provinsi -> kota/kab -> kecamatan -> kelurahan) untuk pencarian di form alamat manual.
 // Diambil server dari API wilayah Indonesia lalu disimpan di memori, jadi browser tidak terkena masalah CORS/CSP dan tidak mengunduh berulang.
 const WIL_SUMBER = ['https://emsifa.github.io/api-wilayah-indonesia/api/', 'https://www.emsifa.com/api-wilayah-indonesia/api/'], wilCache = new Map();
@@ -423,7 +480,7 @@ app.post('/api/ajukan', batas(30, 10 * 60e3), async (q, r) => {
       kontak2_nama: f.kontak2_nama, kontak2_telp: f.kontak2_telp, alamat_rumah: f.alamat_rumah, gmaps_rumah: gmapsRumah,
       alamat_kerja: f.alamat_kerja, gmaps_kerja: gmapsKerja, jumlah, tenor, tenor_satuan: tenorSatuan, tenor_jumlah: tenorJumlah,
       foto_ktp: saveImg(b.foto_ktp), foto_selfie: saveImg(b.foto_selfie), tanda_tangan: saveImg(b.tanda_tangan), pdf_token: token, dibuat: tglAjuan + ' ' + wibSkrg.slice(11) };
-    await buatPDF({ ...row, sig: b.tanda_tangan, surat: suratPerjanjian(row) });
+    await buatPDF({ ...row, sig: b.tanda_tangan, dok: dokumenSurat(row) });
     row.pdf = token + '.pdf';
     const ks = Object.keys(row);
     const id = db.prepare(`insert into pengajuan(${ks}) values(${ks.map(() => '?')})`).run(...ks.map(k => SENS.includes(k) ? K.encT(String(row[k])) : row[k])).lastInsertRowid;
@@ -643,7 +700,7 @@ app.post('/api/admin/:id/bayar', auth, async (q, r) => {
 app.post('/api/admin/:id/sisa', auth, (q, r) => {
   const p = db.prepare('select * from pengajuan where id = ?').get(q.params.id);
   if (!p) return r.status(404).json({ error: 'Pengajuan tidak ditemukan.' });
-  if (!BERJALAN.includes(p.status)) return r.status(400).json({ error: 'Sisa pinjaman hanya bisa diubah saat status "Dana telah dicairkan" atau "Dalam masa pembayaran".' });
+  if (!BERTEMPO.includes(p.status) || p.status === 'lunas') return r.status(400).json({ error: 'Sisa pinjaman bisa diubah setelah pengajuan disetujui dan sebelum lunas.' });
   const b = q.body || {}, alasan = String(b.alasan || '').trim().slice(0, 200);
   if (alasan.length < 3) return r.status(400).json({ error: 'Alasan perubahan sisa wajib diisi (min. 3 huruf).' });
   const lama = hitung(p), now = sekarangWIB();
@@ -656,6 +713,7 @@ app.post('/api/admin/:id/sisa', auth, (q, r) => {
   }
   const n = Math.round(Number(b.sisa));
   if (!Number.isFinite(n) || n < 0 || n > 1e10) return r.status(400).json({ error: 'Nominal sisa tidak valid (angka 0 atau lebih).' });
+  if (n === 0 && !BERJALAN.includes(p.status)) return r.status(400).json({ error: 'Sisa 0 (lunas) hanya untuk pinjaman yang dananya sudah dicairkan. Ubah status ke "Dana telah dicairkan" dulu.' });
   db.transaction(() => {
     db.prepare('update pengajuan set sisa_manual = ?, sisa_manual_basis = ? where id = ?').run(n, lama.dibayar, p.id);
     if (n === 0) db.prepare("update pengajuan set status = 'lunas', lunas_pada = ? where id = ?").run(now, p.id);

@@ -10,7 +10,8 @@
     "periksa": "node periksa-keamanan.js",
     "uji": "node uji-otomatis.js",
     "diagnosa": "node diagnosa.js",
-    "perbaiki": "node perbaiki-keamanan.js"
+    "perbaiki": "node perbaiki-keamanan.js",
+    "ekspor-sql": "node ekspor-sql.js"
   },
   "engines": {
     "node": ">=20"

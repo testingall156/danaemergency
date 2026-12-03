@@ -20,6 +20,9 @@ if (ada('pengajuan')) {
   let plain = 0; for (const sub of ['uploads', 'pdf']) { const d = path.join(DATA, sub); if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { try { if (!K.isEncF(fs.readFileSync(path.join(d, f)))) plain++; } catch (e) {} } }
   plain ? bad(`${plain} berkas foto/PDF belum terenkripsi`, 'Jalankan server (npm start) agar dienkripsi otomatis.') : ok('Semua foto KTP/selfie/tanda tangan dan PDF terenkripsi');
 }
+{ const ek = path.join(__dirname, 'ekspor-sql'); let terbuka = false;   // ekspor SQL yang dibuat dengan --terbuka berisi data pribadi tanpa enkripsi
+  try { for (const f of fs.readdirSync(ek)) if (/\.sql$/.test(f) && fs.readFileSync(path.join(ek, f), 'utf8').slice(0, 800).includes('TANPA ENKRIPSI')) terbuka = true; } catch (e) {}
+  if (terbuka) bad('Ada file ekspor SQL berisi data pribadi TANPA enkripsi (folder ekspor-sql)', 'Hapus folder ekspor-sql setelah selesai dicek (di Windows, kosongkan juga Recycle Bin).'); }
 fs.existsSync(path.join(DATA, 'db.sqlite.cadangan-sebelum-enkripsi')) ? warn('Masih ada cadangan database TANPA enkripsi (db.sqlite.cadangan-sebelum-enkripsi)', 'Pastikan data tampil normal di /admin, lalu hapus file itu (di Windows, kosongkan juga Recycle Bin).') : ok('Tidak ada sisa cadangan database tanpa enkripsi');
 
 console.log('\nAkun admin');

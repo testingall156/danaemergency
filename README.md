@@ -255,3 +255,12 @@ Yang tetap harus kamu lakukan di server: pakai **HTTPS** (`BASE_URL=https://...`
 
 ## Tenor harian, mingguan, bulanan
 Peminjam memilih jenis tenor (Harian / Mingguan / Bulanan) dan lamanya. Batas yang dipaksa server: harian 1-365, mingguan 1-52, bulanan 1-12. Jatuh tempo = tanggal Disetujui + tenor; tenor bulanan memakai kalender (31 Jan + 1 bulan = 28/29 Feb). Pengajuan lama otomatis dianggap harian. Bunga tetap pilihan Admin per pengajuan (tidak bergantung jenis tenor).
+
+## Surat Perjanjian Hutang Piutang
+PDF surat dibuat server (bukan dari teks browser) dengan susunan: judul, identitas PIHAK PERTAMA (owner, dari `OWNER_NAME` di `.env`) dan PIHAK KEDUA (nama, NIK, No. HP, alamat rumah, alamat tempat kerja), lalu Pasal 1-8 (jumlah pinjaman, jangka waktu, bunga dan total pengembalian, cara pembayaran, denda keterlambatan, pernyataan dan kontak, penyelesaian perselisihan, penutup), kemudian kolom tanda tangan kedua pihak. Isi denda mengikuti `.env`. PDF lama tidak diubah (tetap seperti saat ditandatangani). Teksnya ada di fungsi `dokumenSurat` di `server.js`; pratinjau di form ada di `suratData` di `public/index.html` dan harus disamakan bila teks diubah.
+
+## Ekspor SQL untuk dicek (npm run ekspor-sql)
+Database aplikasi adalah SQLite (`data/db.sqlite`), yaitu database SQL sungguhan, tetapi berupa satu berkas dan data pribadinya terenkripsi sehingga sulit dilihat langsung. `npm run ekspor-sql` membuat folder `ekspor-sql/` berisi `danaemergency-mysql.sql` (untuk phpMyAdmin/MySQL/MariaDB) dan `danaemergency-sqlite.sql` (untuk DB Browser for SQLite).
+- Kolom data pribadi tetap terenkripsi, hash password dan kunci 2FA admin tidak diekspor, tabel `sesi` dikosongkan. `npm run ekspor-sql -- --terbuka` membuka data pribadi (hanya untuk dicek di komputer sendiri; `npm run periksa` menandai file seperti ini sebagai bahaya sampai dihapus).
+- Tampilan `v_tagihan` menghitung pokok, bunga, total, hari telat, denda, dibayar, dan sisa tiap pengajuan dengan aturan yang sama dengan aplikasi: `SELECT * FROM v_tagihan;`
+- Ini bukan cadangan; cadangan dan pemulihan tetap lewat `npm run cadangan`. Aplikasi sendiri tetap berjalan di SQLite.
