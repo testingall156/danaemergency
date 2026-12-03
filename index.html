@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dana Emergency Momo – Pengajuan</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--rose:#fde4e4;--peach:#fdebd8;--lilac:#f1e4f3;--ink:#5b2a44;--wine:#9b1c31;--sand:#d9c3a5;--ok:#3f9b6b;--bg:#fffaf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px 80px}
+header{text-align:center;padding:28px 0 8px}
+h1{font-family:'Baloo 2',cursive;font-size:clamp(2rem,8vw,3.2rem);color:var(--sand);margin:0;letter-spacing:.02em;line-height:1.05}
+.by{font-family:'Baloo 2',cursive;color:var(--wine);font-weight:600}
+.prog{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:18px 0 22px}
+.prog i{height:8px;border-radius:8px;background:#eadfe0;transition:.3s}.prog i.on{background:var(--ok)}
+.card{border-radius:22px;padding:20px;margin:0 0 16px}
+.c1{background:var(--rose)}.c2{background:var(--peach)}.c3{background:var(--lilac)}
+.card h2{font-family:'Baloo 2',cursive;font-size:1.25rem;margin:0 0 2px;display:flex;align-items:center;gap:10px}
+.tick{width:26px;height:26px;border:2.5px solid var(--ink);border-radius:8px;display:inline-grid;place-items:center;flex:none;background:#fff;color:#fff;font-size:16px}
+.card.done .tick{background:var(--ok);border-color:var(--ok)}.card.done .tick::after{content:"✓"}
+.hint{margin:0 0 12px;font-size:.92rem;opacity:.85}
+label{display:block;font-weight:700;font-size:.9rem;margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],textarea{width:100%;padding:11px 13px;border:2px solid transparent;border-radius:14px;background:#fff;font:inherit;color:var(--ink)}
+select{width:100%;padding:11px 13px;border:2px solid transparent;border-radius:14px;background:#fff;font:inherit;color:var(--ink)}
+input:focus,textarea:focus,select:focus,button:focus-visible,.drop:focus-within{outline:3px solid var(--wine);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.row{grid-template-columns:1fr}}
+.drop{display:grid;place-items:center;text-align:center;min-height:120px;background:#fff;border:2.5px dashed var(--sand);border-radius:16px;cursor:pointer;overflow:hidden;position:relative;padding:8px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}.drop img{max-width:100%;max-height:200px;border-radius:10px}.drop span{font-size:.9rem}
+.chk{display:flex;gap:10px;align-items:flex-start;background:#fff;padding:10px 12px;border-radius:14px;margin-top:8px;font-weight:600}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
+.msg{color:#c0152f;font-weight:700;margin:4px 0 0;min-height:1em;font-size:.9rem}
+.letter{background:#fff;border-radius:14px;padding:14px;font-size:.9rem;max-height:340px;overflow:auto;text-align:justify}.letter p{margin:.4em 0}
+canvas{width:100%;height:160px;background:#fff;border-radius:14px;border:2px dashed var(--sand);touch-action:none;display:block}
+.btn{font-family:'Baloo 2',cursive;font-size:1.15rem;border:0;border-radius:999px;padding:13px 28px;cursor:pointer;background:var(--wine);color:#fff;width:100%;margin-top:8px}
+.btn.sec{background:#fff;color:var(--wine);border:2px solid var(--wine);width:auto;padding:5px 16px;font-size:.95rem;margin-top:8px}
+.btn:disabled{opacity:.6}
+.map{height:210px;border-radius:14px;margin-top:8px;border:2px solid #fff;z-index:0}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mbar .btn{margin-top:0}
+.hasil{display:grid;gap:6px;margin-top:8px}.hasil button{text-align:left;border:2px solid #fff;background:#ffffffcc;border-radius:12px;padding:8px 10px;font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer}
+.hasil button:hover,.hasil button.pilih{border-color:var(--wine)}
+.stat{font-size:.85rem;margin-top:6px;min-height:1.2em;font-weight:700}.stat.er{color:#c0152f}
+.lok{font-size:.88rem;margin-top:6px}.lok a{color:var(--wine);font-weight:800}
+.man{background:#ffffffb8;border:2px dashed var(--wine);border-radius:14px;padding:10px 14px 14px;margin-top:10px}.man[hidden]{display:none}.man small{display:block;font-size:.84rem;margin:2px 0 4px}.man label{margin:8px 0 3px}.cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:30;max-height:230px;overflow:auto;background:#fff;border:2px solid var(--wine);border-radius:12px;margin-top:4px;box-shadow:0 8px 22px #0003}.cbl[hidden]{display:none}.cbl button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;font:inherit;font-size:.92rem;color:var(--ink);cursor:pointer;border-radius:0}.cbl button:hover{background:#f6dfe8}.cbl .kos{padding:10px 12px;font-size:.85rem}.man small.cr{display:inline;font-weight:400;font-size:.76rem;opacity:.75}.man .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:520px){.man .row3{grid-template-columns:1fr 1fr}}
+#ok{display:none;text-align:center;padding:40px 10px}#ok .big{font-size:4rem}
+.fine{font-size:.8rem;opacity:.75;text-align:center;margin-top:14px}
+.clock{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px solid var(--sand);border-radius:999px;padding:8px 16px;margin:12px auto 0;max-width:max-content;font-weight:700;font-size:.92rem}
+.clock b{font-family:'Baloo 2',cursive;color:var(--wine);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ro{background:#fffdfb;border:2px dashed var(--sand);border-radius:14px;padding:11px 13px;font-weight:700;color:var(--wine);font-variant-numeric:tabular-nums;line-height:1.45}
+.tglbox{cursor:pointer;font-weight:700;color:var(--wine)}
+.sim{background:#fff;border:2px dashed var(--sand);border-radius:16px;padding:12px 14px;margin-top:12px;font-size:.93rem}
+.sim h3{margin:0 0 6px;font-family:'Baloo 2',cursive;font-size:1.05rem;color:var(--wine)}
+.sim .r{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dotted var(--sand)}.sim .r:last-of-type{border:0}
+.sim .r span:last-child{font-weight:800;text-align:right}.sim .t span:last-child{color:var(--wine);font-size:1.05rem}
+.sim .n{margin:6px 0 0;font-size:.8rem;opacity:.8}
+.cap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cap img{background:#fff7f3;border:2px solid #fff;border-radius:12px;max-width:100%;height:auto;min-height:64px;min-width:190px;user-select:none;-webkit-user-drag:none}
+.cap .btn{margin-top:0}
+#capIn{text-transform:uppercase;letter-spacing:.35em;font-weight:800;font-size:1.15rem;text-align:center;max-width:240px}
+.hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body><div class="wrap">
+<header><h1>Syarat &amp; Ketentuan</h1><div class="by">Dana Emergency Momo · @moemergencydana</div>
+<div class="clock" role="timer" aria-label="Tanggal dan jam sekarang">🗓️ <span id="jTgl">…</span> <span>🕐 <b id="jJam">--.--.--</b> <small>WIB</small></span></div></header>
+
+<form id="f" novalidate>
+<div class="prog" id="prog"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<section class="card c1"><h2><span class="tick"></span>Data pengajuan</h2>
+<p class="hint">Isi sesuai KTP.</p>
+<label for="tglPengajuan">Tanggal pengajuan (pilih di kalender)</label>
+<input type="date" id="tglPengajuan" class="tglbox" min="2020-01-01">
+<p class="hint" style="margin:4px 0 0">Bisa pilih tanggal bulan-bulan sebelumnya untuk mengajukan ulang. Tanggal yang akan datang tidak bisa dipilih.</p>
+<label>Tanggal &amp; jam pengajuan yang tercatat</label><div id="waktuForm" class="ro" role="status" aria-live="off">…</div>
+<label>Nama sesuai KTP</label><input type="text" id="nama" autocomplete="name">
+<label>NIK (16 digit)</label><input type="text" id="nik" inputmode="numeric" maxlength="16">
+<div class="row"><div><label>Jumlah pinjaman (Rp)</label><input type="number" id="jumlah" min="50000" step="10000"></div>
+<div><label for="tenor">Tenor</label><div style="display:flex;gap:8px"><input type="number" id="tenor" min="1" max="365" placeholder="Lama" style="flex:1;min-width:0"><select id="tenorSatuan" aria-label="Jenis tenor" style="flex:0 0 130px"><option value="hari">Harian</option><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option></select></div></div></div>
+<div class="sim" id="sim" aria-live="polite"></div>
+<p class="msg"></p></section>
+
+<section class="card c1"><h2><span class="tick"></span>Foto KTP</h2>
+<p class="hint">Gambar jelas bagian depan, tidak blur, KTP terbaru / lolos NFC.</p>
+<label class="drop"><input type="file" accept="image/*" data-k="foto_ktp"><span>Ketuk untuk foto / pilih file</span></label>
+<p class="msg"></p></section>
+
+<section class="card c2"><h2><span class="tick"></span>Foto selfie + KTP</h2>
+<p class="hint">Foto sambil memegang KTP, wajah dan KTP terlihat jelas.</p>
+<label class="drop"><input type="file" accept="image/*" capture="user" data-k="foto_selfie"><span>Ketuk untuk selfie sambil memegang KTP</span></label>
+<p class="msg"></p></section>
+
+<section class="card c3"><h2><span class="tick"></span>No telp</h2>
+<p class="hint">Wajib aktif (WhatsApp ini dipakai untuk kabar persetujuan beserta simulasi pinjaman dan surat perjanjian PDF, serta pengingat H-1 dan hari jatuh tempo), lampirkan dua kontak yang bisa dihubungi.</p>
+<label>No telp / WhatsApp aktif</label><input type="tel" id="hp" placeholder="08xxxxxxxxxx">
+<div class="row"><div><label>Kontak 1 (nama)</label><input type="text" id="k1n"></div><div><label>No kontak 1</label><input type="tel" id="k1t"></div>
+<div><label>Kontak 2 (nama)</label><input type="text" id="k2n"></div><div><label>No kontak 2</label><input type="tel" id="k2t"></div></div>
+<p class="msg"></p></section>
+
+<section class="card c3"><h2><span class="tick"></span>Alamat rumah + tempat kerja</h2>
+<p class="hint">Ketik nama jalan / gedung / tempat seperti di Google Maps, lalu <b>pilih dari saran</b> atau klik "Cari alamat di peta". Bisa juga <b>ketuk peta / pakai lokasi saya</b>. Pin bisa digeser kalau kurang tepat. <b>Lengkapi alamat rumah anda sesuai dengan domisili anda.</b></p>
+<label>Alamat rumah</label><textarea id="almRumah" rows="2" placeholder="Contoh: Jl. Melati No. 5, Kebayoran Baru, Jakarta Selatan"></textarea>
+<div class="mbar"><button type="button" class="btn sec" data-cari="rumah">🔍 Cari alamat di peta</button><button type="button" class="btn sec" data-gps="rumah">📍 Lokasi saya</button><button type="button" class="btn sec" data-manual="rumah">✍️ Alamat tidak ada di peta? Isi manual</button></div>
+<div class="stat" id="s_rumah"></div><div class="hasil" id="h_rumah"></div><div class="man" id="man_rumah" hidden></div>
+<div id="m_rumah" class="map"></div><div class="lok" id="l_rumah">Belum ada titik dipilih</div>
+<div style="height:14px"></div>
+<label>Alamat tempat kerja</label><textarea id="almKerja" rows="2" placeholder="Nama kantor / alamat, atau ketuk peta lalu alamat terisi sendiri"></textarea>
+<div class="mbar"><button type="button" class="btn sec" data-cari="kerja">🔍 Cari alamat di peta</button><button type="button" class="btn sec" data-gps="kerja">📍 Lokasi saya</button><button type="button" class="btn sec" data-manual="kerja">✍️ Alamat tidak ada di peta? Isi manual</button></div>
+<div class="stat" id="s_kerja"></div><div class="hasil" id="h_kerja"></div><div class="man" id="man_kerja" hidden></div>
+<div id="m_kerja" class="map"></div><div class="lok" id="l_kerja">Belum ada titik dipilih</div>
+<p class="msg"></p></section>
+
+<section class="card c1"><h2><span class="tick"></span>Surat perjanjian</h2>
+<p class="hint">Baca lalu tanda tangani. Tanpa materai. Salinan PDF dikirim ke WhatsApp kamu setelah pengajuan disetujui, bersama simulasi pinjaman.</p>
+<div class="letter" id="letter"></div>
+<label>Tanda tangan</label><canvas id="sig"></canvas>
+<button type="button" class="btn sec" id="clr">Hapus tanda tangan</button>
+<label class="chk"><input type="checkbox" id="setuju">Saya sudah membaca dan menyetujui surat perjanjian ini</label>
+<p class="msg"></p></section>
+
+<section class="card c2" id="kartuCap"><h2><span class="tick"></span>Verifikasi keamanan</h2>
+<p class="hint" id="capHint">Ketik 5 huruf/angka pada gambar. Tidak membedakan huruf besar/kecil. Kode berganti otomatis setiap 20 detik; bila berganti, ketik kode yang baru.</p>
+<div class="cap"><img id="capImg" alt="Gambar kode captcha: 5 huruf dan angka" width="190" height="64" draggable="false"><button type="button" class="btn sec" id="capBaru">🔄 Kode baru</button></div>
+<p class="hint" id="capSisa" aria-live="off" style="margin:6px 0 0;font-weight:700">Kode berganti otomatis dalam 20 detik</p>
+<label for="capIn">Kode pada gambar</label>
+<input type="text" id="capIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="capHint" placeholder="•••••">
+<div class="hp" aria-hidden="true"><label>Jangan diisi <input type="text" id="kolomJebakan" name="kolom_jebakan" tabindex="-1" autocomplete="off"></label></div>
+<p class="msg"></p></section>
+
+<button class="btn" id="go" type="submit">Kirim pengajuan</button>
+<p class="fine">Data hanya dipakai untuk verifikasi pengajuan dan tidak dibagikan ke pihak lain.</p>
+</form>
+
+<div id="ok"><div class="big">🌸</div><h1 style="font-size:2rem">Pengajuan terkirim</h1><p id="okt"></p></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const imgs={},loc={rumah:'',kerja:''},maps={};
+let capId='',capTimer=0;   // captcha (dideklarasikan di atas karena dipakai aturan validasi)
+const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const hariIniWIB=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});   // YYYY-MM-DD
+const tglValid=t=>/^\d{4}-\d{2}-\d{2}$/.test(t)&&t>='2020-01-01'&&t<=hariIniWIB()&&!isNaN(new Date(t+'T00:00:00Z'));
+const tglPilih=()=>{const v=$('#tglPengajuan').value;return tglValid(v)?v:hariIniWIB()};
+const fmtTgl=t=>{const[y,m,d]=t.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('id-ID',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+const WAKTU=()=>{const o={timeZone:'Asia/Jakarta'};
+  return `${fmtTgl(tglPilih())} pukul ${new Date().toLocaleTimeString('id-ID',{...o,hour:'2-digit',minute:'2-digit',hour12:false}).replace(':','.')} WIB`};
+let KONF={bungaOpsi:[10,20,25,30],denda:15000,dendaMaks:100,gmapsKey:''};   // diambil dari server (.env), dipakai simulasi & surat
+const tambahTgl=(t,n)=>{const[y,m,d]=t.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const koma=n=>String(n).replace('.',',');
+const PERINGATAN=()=>`SIMULASI PINJAMAN HANYA PERKIRAAN. TOTAL JIKA TELAT BAYAR akan dikenakan denda ${rp(KONF.denda)} per hari keterlambatan${KONF.dendaMaks>0?` (maksimal ${koma(KONF.dendaMaks)}% dari pokok pinjaman)`:''}. Mohon jangan meremehkan pinjaman ini, kembalikan tepat waktu.`.toUpperCase();
+const TENOR_MAKS={hari:365,minggu:52,bulan:12},NAMA_TENOR={hari:'hari',minggu:'minggu',bulan:'bulan'};
+const tambahBulan=(t,n)=>{const[y,m,d]=t.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1)),ak=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(d,ak));return x.toISOString().slice(0,10)};
+const tambahTenor=(t,n,sat)=>sat==='bulan'?tambahBulan(t,n):sat==='minggu'?tambahTgl(t,7*n):tambahTgl(t,n);
+const teksTenor=(n,sat)=>`${n} ${NAMA_TENOR[sat]||'hari'}`;
+const hitungSim=(j,t,sat)=>({jt:tambahTenor(hariIniWIB(),t,sat)});
+function simulasi(){const j=+$('#jumlah').value||0,t=+$('#tenor').value||0,sat=$('#tenorSatuan').value,el=$('#sim');
+  if(j<50000||t<1||t>TENOR_MAKS[sat]){el.innerHTML='<h3>🧮 Simulasi pinjaman</h3><p class="n" style="margin:0">Isi jumlah (min Rp 50.000) dan tenor untuk melihat perkiraan jatuh tempo dan denda.</p>';return}
+  const h=hitungSim(j,t,sat);
+  el.innerHTML=`<h3>🧮 Simulasi pinjaman</h3>
+<div class="r"><span>Jumlah pinjaman</span><span>${rp(j)}</span></div>
+<div class="r"><span>Tenor</span><span>${teksTenor(t,sat)}</span></div>
+<div class="r"><span>Perkiraan jatuh tempo</span><span>${fmtTgl(h.jt)}</span></div>
+<div class="r"><span>Denda keterlambatan</span><span>${KONF.denda>0?`${rp(KONF.denda)} / hari telat`:'Tidak ada'}</span></div>
+<div class="r"><span>Status awal</span><span>Menunggu pemeriksaan</span></div>
+<p class="n" style="color:#c0152f;font-weight:800;opacity:1">⚠️ ${PERINGATAN()}</p>
+<p class="n">Simulasi lengkap dikirim ke WhatsApp kamu setelah pengajuan disetujui. Jatuh tempo dihitung sejak disetujui.</p>`}
+// pratinjau surat (isinya sama dengan PDF yang dibuat server; yang berlaku tetap PDF dari server)
+const ANGKA=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+const tb=n=>n<12?ANGKA[n]:n<20?tb(n-10)+' belas':n<100?tb(Math.floor(n/10))+' puluh'+(n%10?' '+tb(n%10):''):n<200?'seratus'+(n-100?' '+tb(n-100):''):n<1000?tb(Math.floor(n/100))+' ratus'+(n%100?' '+tb(n%100):''):n<2000?'seribu'+(n-1000?' '+tb(n-1000):''):n<1e6?tb(Math.floor(n/1e3))+' ribu'+(n%1e3?' '+tb(n%1e3):''):n<1e9?tb(Math.floor(n/1e6))+' juta'+(n%1e6?' '+tb(n%1e6):''):n<1e12?tb(Math.floor(n/1e9))+' miliar'+(n%1e9?' '+tb(n%1e9):''):tb(Math.floor(n/1e12))+' triliun'+(n%1e12?' '+tb(n%1e12):'');
+const terbilang=n=>{n=Math.floor(Number(n)||0);return (n===0?'nol':tb(n))+' rupiah'};
+const suratData=()=>{
+  const v=id=>($(id)&&$(id).value||'').trim()||'........',jum=+$('#jumlah').value||0,ten=$('#tenor').value?teksTenor($('#tenor').value,$('#tenorSatuan').value):'...';
+  const denda=KONF.denda>0?`${rp(KONF.denda)} per hari keterlambatan${KONF.dendaMaks>0?` (maksimal ${koma(KONF.dendaMaks)}% dari jumlah pinjaman)`:''}`:'';
+  const w=WAKTU().match(/^(\S+), (\d+) (\S+) (\d+) pukul (.+)$/)||[],klausul=[
+   `PIHAK PERTAMA akan menerima uang sebesar ${rp(jum)},- (${terbilang(jum)}) dari PIHAK KEDUA setelah pengajuan disetujui dan dana dicairkan, yang mana uang tersebut adalah utang atau pinjaman.`,
+   `PIHAK PERTAMA berjanji akan melunasi uang pinjaman kepada PIHAK KEDUA beserta bunga dengan tenggang waktu selama ${ten} terhitung sejak pengajuan disetujui. Tanggal jatuh tempo diinformasikan melalui WhatsApp saat pengajuan disetujui.`,
+   'Besar bunga dan total yang harus dikembalikan ditetapkan PIHAK KEDUA dan diinformasikan melalui WhatsApp saat pengajuan disetujui. Pembayaran dilakukan PIHAK PERTAMA langsung kepada PIHAK KEDUA melalui rekening yang diinformasikan melalui WhatsApp.'];
+  if(denda)klausul.push(`Apabila PIHAK PERTAMA terlambat membayar, PIHAK PERTAMA dikenakan denda ${denda}. Simulasi pinjaman hanya perkiraan; total jika telat bayar bertambah sesuai denda tersebut.`);
+  klausul.push('Seluruh data dan dokumen yang dikirim PIHAK PERTAMA adalah benar dan milik PIHAK PERTAMA sendiri, dan PIHAK PERTAMA bersedia dihubungi melalui nomor pribadi dan dua kontak yang dicantumkan.',
+   'Apabila di kemudian hari PIHAK PERTAMA tidak dapat membayar utang tersebut, penyelesaiannya dilakukan secara musyawarah untuk mufakat; apabila tidak tercapai kesepakatan, diselesaikan melalui jalur hukum yang berlaku di Indonesia.',
+   'Surat Perjanjian ini dibuat secara elektronik dalam 2 (dua) salinan tanpa materai yang mempunyai kekuatan hukum yang sama, masing-masing untuk PIHAK PERTAMA dan PIHAK KEDUA, dan berlaku berdasarkan tanda tangan yang dilampirkan PIHAK PERTAMA.',
+   'Surat Perjanjian ini dibuat dan ditandatangani secara sadar dan tanpa tekanan dari pihak manapun pada hari, tanggal, dan waktu seperti tersebut di atas; PIHAK PERTAMA menyatakan telah membaca, memahami, dan menyetujui seluruh isinya.');
+  return {pembuka:`Pada hari ini ${w[1]||'........'} Tanggal ${w[2]||'..'} Bulan ${w[3]||'........'} Tahun ${w[4]||'....'} (pukul ${w[5]||'..'}), kami yang bertanda tangan di bawah ini setuju mengadakan Perjanjian Utang Piutang yaitu:`,
+   pihak1:[['Nama',v('#nama')],['NIK',v('#nik')],['No. HP',v('#hp')],['Alamat',v('#almRumah')],['Tempat kerja',v('#almKerja')]],
+   pihak2:[['Nama',KONF.owner||'-'],...(KONF.ownerPekerjaan?[['Pekerjaan',KONF.ownerPekerjaan]]:[]),...(KONF.ownerAlamat?[['Alamat',KONF.ownerAlamat]]:[]),['Sebagai','Pemberi pinjaman (owner @emergencydana)']],
+   sambungan:'Maka melalui surat perjanjian ini disetujui oleh Kedua Belah Pihak ketentuan-ketentuan sebagaimana tercantum di bawah ini:',klausul,
+   penutup:'Demikianlah surat perjanjian utang-piutang ini dibuat dalam keadaan sehat jasmani dan rohani dan untuk dijadikan sebagai pegangan hukum bagi masing-masing pihak.'};
+};
+const LETTER=()=>{const d=suratData();return ['SURAT PERJANJIAN UTANG PIUTANG','',d.pembuka,'','1.',...d.pihak1.map(r=>r.join(' : ')),'Untuk selanjutnya disebut Pihak Pertama','','2.',...d.pihak2.map(r=>r.join(' : ')),'Untuk selanjutnya disebut Pihak Kedua','',d.sambungan,'',...d.klausul.map((t,i)=>(i+1)+'. '+t),'',d.penutup].join('\n')};
+const LETTERH=()=>{const d=suratData(),e=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const kv=rows=>rows.map(([l,x])=>`<div style="display:flex;gap:6px"><span style="flex:0 0 96px">${e(l)}</span><span>: ${e(x)}</span></div>`).join('');
+  return `<div style="text-align:center;font-weight:800;margin-bottom:8px">SURAT PERJANJIAN UTANG PIUTANG</div><p>${e(d.pembuka)}</p>`
+   +`<p><b>1.</b></p>${kv(d.pihak1)}<p>Untuk selanjutnya disebut <b>Pihak Pertama</b></p>`
+   +`<p><b>2.</b></p>${kv(d.pihak2)}<p>Untuk selanjutnya disebut <b>Pihak Kedua</b></p><p>${e(d.sambungan)}</p>`
+   +`<ol style="margin:.3em 0;padding-left:1.4em">${d.klausul.map(t=>`<li style="margin:.3em 0">${e(t)}</li>`).join('')}</ol><p>${e(d.penutup)}</p>`};
+const upd=()=>{$('#letter').innerHTML=LETTERH()};
+['#jumlah','#tenor'].forEach(k=>$(k).addEventListener('input',()=>{simulasi();upd()}));
+$('#tenorSatuan').addEventListener('change',()=>{const m=TENOR_MAKS[$('#tenorSatuan').value];$('#tenor').max=m;if(+$('#tenor').value>m)$('#tenor').value=m;simulasi();upd()});
+const konfSiap=fetch('/api/konfigurasi').then(r=>r.json()).then(k=>{if(k&&isFinite(k.denda))KONF={...KONF,...k};simulasi();upd()}).catch(()=>{});
+simulasi();
+setInterval(upd,30000);   // jam di surat ikut berjalan
+
+// peta + pencarian alamat (OpenStreetMap Nominatim)
+const NOM='https://nominatim.openstreetmap.org',TA={rumah:'#almRumah',kerja:'#almKerja'};
+const autoIsi={rumah:true,kerja:true};   // alamat boleh diisi otomatis selama belum diketik manual
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const setStat=(k,t,er)=>{const e=$('#s_'+k);e.textContent=t||'';e.className='stat'+(er?' er':'')};
+Object.entries(TA).forEach(([k,sel])=>$(sel).addEventListener('input',()=>{autoIsi[k]=!$(sel).value.trim()}));
+
+async function nom(path){const r=await fetch(NOM+path,{headers:{'Accept-Language':'id'}});if(!r.ok)throw new Error('Layanan peta sibuk');return r.json()}
+const varian=q=>{
+  const v=[q.trim()];
+  const b=q.replace(/\b(rt|rw)\.?\s*\d+(\/\d+)?/ig,'').replace(/\b(no|nomor)\.?\s*[\w-]+/ig,'').replace(/\s+/g,' ').trim();
+  if(b&&!v.includes(b))v.push(b);
+  const k2=q.replace(/\b(kelurahan|kecamatan|kel|kec|desa|kabupaten|kab|kota)\.?\s+/ig,'').replace(/\s+/g,' ').trim();
+  if(k2&&!v.includes(k2))v.push(k2);
+  const kelM=q.match(/\b(?:kel(?:urahan)?|desa)\.?\s+([a-z' ]+?)(?=\s*(?:,|\bkec\b|\bkecamatan\b|\bkota\b|\bkab\b|\bkabupaten\b|\brt\b|\brw\b|$))/i),
+    kecM=q.match(/\bkec(?:amatan)?\.?\s+([a-z' ]+?)(?=\s*(?:,|\bkel\b|\bkelurahan\b|\bdesa\b|\bkota\b|\bkab\b|\bkabupaten\b|\brt\b|\brw\b|$))/i),
+    jln=q.split(/[,\n]|\b(?:kec|kel|kelurahan|kecamatan|desa)\b/i)[0].replace(/\b(rt|rw)\.?\s*\d+(\/\d+)?/ig,'').replace(/\b(no|nomor)\.?\s*[\w-]+/ig,'').replace(/\s+/g,' ').trim();
+  const kl=kelM&&kelM[1].trim(),kc=kecM&&kecM[1].trim();
+  [[jln,kl,kc],[jln,kc],[kl,kc],[kc]].forEach(a=>{const t=a.filter(Boolean).join(', ');if(t&&t.length>3&&!v.includes(t))v.push(t)});
+  const p=q.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+  if(p.length>2)v.push(p.slice(-3).join(', '));
+  return v;
+};
+const rapi=n=>String(n).replace(/,\s*Indonesia$/i,'');
+const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const q0={rumah:'',kerja:''};   // kata yang diketik saat mencari
+// susun alamat dari hasil peta; detail yang diketik (no. rumah, RT/RW, nama gedung) tidak dibuang
+function susun(disp,qr){
+  const d=rapi(disp);if(!qr||norm(d).includes(norm(qr)))return d;
+  const no=(qr.match(/\b(?:no|nomor)\.?\s*([\w-]+)/i)||[])[1],rt=(qr.match(/\brt\.?\s*\d+(?:\s*\/\s*(?:rw\.?\s*)?\d+)?/i)||[])[0];
+  const ekstra=[no?'No. '+no:'',rt?rt.toUpperCase().replace(/\s+/g,' '):''].filter(Boolean);
+  if(ekstra.length)return ekstra.join(', ')+', '+d;
+  return qr.trim().length<=70?qr.trim()+', '+d:d;
+}
+
+// ---- alamat LENGKAP dari hasil peta + mode ISI MANUAL (untuk alamat yang tidak ada di peta)
+const tc=s=>/[A-Z]/.test(s)?s:s.toLowerCase().replace(/(^|[\s.,(\/-])([a-z])/g,(m,a,c)=>a+c.toUpperCase()).replace(/\bRt\b/g,'RT').replace(/\bRw\b/g,'RW');   // "jalan x rt 2" -> "Jalan X RT 2"; teks yang sudah berhuruf besar tidak diubah
+// Susun alamat lengkap: yang diketik pengguna (jalan, no, RT/RW) tetap dipakai, lalu dilengkapi kelurahan, kecamatan, kota, provinsi, kode pos dari hasil peta.
+function lengkap(typed,a,disp){
+  if(!a||!Object.keys(a).length)return susun(disp,typed);
+  const t=String(typed||'').replace(/\s+/g,' ').trim();
+  let rt='',rw='';
+  const m1=t.match(/\brt\.?\s*(\d+)(?:\s*\/\s*(?:rw\.?\s*)?(\d+))?/i);if(m1){rt=m1[1];rw=m1[2]||''}
+  const m2=t.match(/\brw\.?\s*(\d+)/i);if(m2&&!rw)rw=m2[1];
+  let jl=t.replace(/\brt\.?\s*\d+(?:\s*\/\s*(?:rw\.?\s*)?\d+)?/ig,'').replace(/\brw\.?\s*\d+/ig,'').replace(/\s+/g,' ').replace(/^[,\s]+|[,\s]+$/g,'').replace(/\s+,/g,',');
+  if(!jl)jl=a.road?a.road+(a.house_number?' No. '+a.house_number:''):rapi(disp||'').split(',')[0].trim();
+  const kel=a.village||a.suburb||a.quarter||a.neighbourhood||a.hamlet||'',kec=a.city_district||a.municipality||a.district||a.subdistrict||'',
+    kota=a.city||a.town||a.county||a.regency||'',prov=a.state||'',pos=a.postcode||'';
+  const pre=(p,v)=>/^(kel|kelurahan|kec|kecamatan|desa|kab|kabupaten|kota)\b/i.test(v)?v:p+' '+v;
+  const seg=t.split(',').map(norm).filter(Boolean);   // bagian yang sudah diketik sebagai satu "potongan" tidak diulang
+  const sudah=n=>seg.some(s=>s===n||(seg.length>1&&s.includes(n)));
+  const out=[tc(jl)];
+  if(rt||rw)out.push(rt&&rw?`RT ${rt}/RW ${rw}`:rt?`RT ${rt}`:`RW ${rw}`);
+  const pakai=new Set();
+  for(const [lab,raw] of [[kel&&pre('Kel.',kel),kel],[kec&&pre('Kec.',kec),kec],[kota,kota],[prov,prov],[pos,pos]]){
+    if(!raw)continue;const n=norm(raw);if(!n||pakai.has(n)||sudah(n))continue;pakai.add(n);out.push(lab)}
+  return out.filter(Boolean).join(', ');
+}
+const manual={rumah:false,kerja:false},ISI=['jl','kel','kec','kota','prov'];
+const PROV=['Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulauan Riau','Jambi','Sumatera Selatan','Kepulauan Bangka Belitung','Bengkulu','Lampung','DKI Jakarta','Banten','Jawa Barat','Jawa Tengah','DI Yogyakarta','Jawa Timur','Bali','Nusa Tenggara Barat','Nusa Tenggara Timur','Kalimantan Barat','Kalimantan Tengah','Kalimantan Selatan','Kalimantan Timur','Kalimantan Utara','Sulawesi Utara','Gorontalo','Sulawesi Tengah','Sulawesi Barat','Sulawesi Selatan','Sulawesi Tenggara','Maluku','Maluku Utara','Papua','Papua Barat','Papua Barat Daya','Papua Selatan','Papua Tengah','Papua Pegunungan'];
+const fM=(k,n)=>{const e=$('#man_'+k).querySelector(`[data-f=${n}]`);return e?e.value.trim().replace(/\s+/g,' '):''};
+const manualOk=k=>manual[k]&&ISI.every(n=>fM(k,n).length>=2);
+const alamatOk=k=>{const n=$(TA[k]).value.trim().length;return !!loc[k]?n>=10:(manualOk(k)&&n>=20)};   // sama dengan aturan di server: tanpa titik peta, alamat harus lengkap
+function susunManual(k){
+  const f=n=>fM(k,n),rt=f('rt'),rw=f('rw');
+  const teks=[f('jl')&&tc(f('jl')),rt&&rw?`RT ${rt}/RW ${rw}`:rt?`RT ${rt}`:rw?`RW ${rw}`:'',f('kel')&&'Kel. '+tc(f('kel')),f('kec')&&'Kec. '+tc(f('kec')),f('kota')&&tc(f('kota')),f('prov')&&tc(f('prov')),f('pos')].filter(Boolean).join(', ');
+  $(TA[k]).value=teks;autoIsi[k]=false;   // alamat manual tidak ditimpa oleh pin / hasil peta
+  setStat(k,manualOk(k)?(k==='rumah'?'Alamat manual tersusun. Periksa kembali sebelum mengirim. PASTIKAN ALAMAT SESUAI DENGAN ALAMAT RUMAH/DOMISILI ANDA.':'Alamat manual tersusun. Periksa kembali sebelum mengirim. PASTIKAN ALAMAT SESUAI DENGAN ALAMAT TEMPAT KERJA ANDA.'):'Lengkapi kolom bertanda * (jalan, provinsi, kota/kabupaten, kecamatan, kelurahan).');check();
+}
+// ---- pencarian wilayah bertingkat (provinsi -> kota/kab -> kecamatan -> kelurahan); daftar diambil lewat server (/api/wilayah)
+// Bila daftar gagal dimuat, kolom tetap bisa diketik manual.
+const wilCache={},wilObj={};
+const judul=t=>String(t).toLowerCase().replace(/(^|[\s.(\/-])([a-z])/g,(m,a,c)=>a+c.toUpperCase()).replace(/\b(Dki|Di)\b/g,x=>x.toUpperCase());
+async function wilAmbil(path){if(wilCache[path])return wilCache[path];
+  const r=await fetch('/api/wilayah?p='+encodeURIComponent(path),{cache:'no-store'});if(!r.ok)throw new Error('wilayah');
+  const j=await r.json();if(!Array.isArray(j)||!j.length)throw new Error('kosong');return wilCache[path]=j}
+function wilayahPasang(k,box){
+  const urut=['prov','kota','kec','kel'],nama={prov:'provinsi',kota:'kota/kabupaten',kec:'kecamatan',kel:'kelurahan/desa'};
+  const el=n=>box.querySelector(`[data-f=${n}]`),lst=n=>el(n).nextElementSibling,ids={},gagal={},st=box.querySelector('[data-wst]');
+  const n2=v=>norm(v).replace(/ /g,'');
+  const cari=(n,v)=>{const a=ids[n]||[];return a.find(o=>norm(o.name)===norm(v))||a.find(o=>n2(o.name)===n2(v))};
+  const tampil=n=>{const l=lst(n),a=ids[n],q=norm(el(n).value),i=urut.indexOf(n);l.hidden=false;
+    if(!a){l.innerHTML=`<div class="kos">${gagal[n]?'Daftar belum bisa dimuat, ketik manual saja.':(i===0?'Memuat daftar…':'Pilih '+nama[urut[i-1]]+' dulu, atau ketik manual.')}</div>`;return}
+    const f=a.filter(o=>!q||norm(o.name).includes(q)).sort((x,y)=>(norm(x.name).startsWith(q)?0:1)-(norm(y.name).startsWith(q)?0:1)).slice(0,60);
+    l.innerHTML=f.length?f.map(o=>`<button type="button" data-v="${esc(judul(o.name))}">${esc(judul(o.name))}</button>`).join(''):'<div class="kos">Tidak ada yang cocok, ketik manual saja.</div>'};
+  const muatKe=async(n,path)=>{
+    st.textContent='Memuat daftar '+nama[n]+'…';
+    try{ids[n]=await wilAmbil(path);gagal[n]=false;st.textContent='';el(n).placeholder='Ketik untuk mencari '+nama[n]}
+    catch(e){gagal[n]=true;st.textContent='Daftar '+nama[n]+' belum bisa dimuat (cek koneksi / server). Kamu tetap bisa mengetik manual.';st.style.color='#c0152f'}
+    if(document.activeElement===el(n))tampil(n)};
+  const anak=async n=>{   // muat daftar kolom di bawah n sesuai pilihan n
+    const i=urut.indexOf(n);for(const m of urut.slice(i+1))delete ids[m];
+    if(i>=3)return;const p=cari(n,el(n).value);if(!p)return;
+    await muatKe(urut[i+1],[`/regencies/${p.id}.json`,`/districts/${p.id}.json`,`/villages/${p.id}.json`][i].replace(/^\//,'').replace('.json',''))};
+  urut.forEach((n,i)=>{const e=el(n),l=lst(n);
+    e.addEventListener('focus',()=>tampil(n));
+    e.addEventListener('blur',()=>setTimeout(()=>{l.hidden=true},180));
+    e.addEventListener('input',()=>{
+      if(e._p){e._p=false;anak(n);return}   // dipilih dari daftar
+      for(const m of urut.slice(i+1)){el(m).value='';delete ids[m]}   // ganti induk = kolom di bawahnya dikosongkan
+      tampil(n);if(cari(n,e.value))anak(n)});
+    l.addEventListener('mousedown',ev=>ev.preventDefault());
+    l.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+      e.value=b.dataset.v;l.hidden=true;e._p=true;
+      for(const m of urut.slice(i+1))el(m).value='';
+      e.dispatchEvent(new Event('input',{bubbles:true}));
+      const nx=urut[i+1];if(nx)setTimeout(()=>el(nx).focus(),60)})});
+  wilObj[k]={isi:async v=>{   // isi semua kolom dari alamat titik peta
+    for(let i=0;i<4;i++){const n=urut[i];el(n).value=v[n]||'';if(!v[n]){for(const m of urut.slice(i+1))el(m).value='';break}if(i<3)await anak(n)}}};
+  muatKe('prov','provinces');
+}
+// isi kolom manual dari hasil titik peta (alamat standar: road, house_number, state, city, district, village, postcode)
+const stdNom=a=>({road:a.road||'',house_number:a.house_number||'',state:a.state||'',city:a.city||a.town||a.county||a.regency||'',
+  district:a.city_district||a.municipality||a.district||a.subdistrict||'',village:a.village||a.suburb||a.quarter||a.neighbourhood||a.hamlet||'',postcode:a.postcode||''});
+async function isiManualDari(k,a){
+  const box=$('#man_'+k);if(!box.dataset.siap||box.hidden||!wilObj[k])return false;
+  const e=n=>box.querySelector(`[data-f=${n}]`),cut=(v,re)=>String(v||'').replace(re,'').trim();
+  const jl=a.road?a.road+(a.house_number?' No. '+a.house_number:''):'';
+  if(jl)e('jl').value=tc(jl);
+  e('pos').value=String(a.postcode||'').replace(/\D/g,'').slice(0,5);
+  await wilObj[k].isi({prov:a.state,kota:a.city,kec:cut(a.district,/^kecamatan\s+/i),kel:cut(a.village,/^(kelurahan|desa)\s+/i)});
+  susunManual(k);
+  box.dataset.posManual='';if(!e('pos').value)jadwalPos(k);
+  return true;
+}
+// ---- deteksi kode pos otomatis (OpenStreetMap Nominatim)
+const posTm={},posSeq={};
+const jadwalPos=k=>{clearTimeout(posTm[k]);posTm[k]=setTimeout(()=>kodePosManual(k),900)};
+async function kodePosManual(k){   // dari kelurahan/kecamatan/kota/provinsi yang dipilih di isian manual
+  const box=$('#man_'+k);if(!box.dataset.siap||box.hidden||box.dataset.posManual==='1')return;
+  const f=n=>fM(k,n),info=box.querySelector('[data-pos]'),pos=box.querySelector('[data-f=pos]');
+  if(!f('kel')||!f('kec')||!f('kota'))return;
+  const my=posSeq[k]=(posSeq[k]||0)+1,ok5=v=>/^\d{5}$/.test(String(v||'').trim());
+  const bareng=[[`${f('kel')}, ${f('kec')}, ${f('kota')}, ${f('prov')}`,0],[`${f('kel')}, ${f('kota')}, ${f('prov')}`,0],[`${f('kec')}, ${f('kota')}, ${f('prov')}`,1]];
+  info.style.color='';info.textContent='Mencari kode pos…';
+  try{
+    for(let i=0;i<bareng.length;i++){
+      if(i)await sleep(1100);if(my!==posSeq[k])return;
+      const [q,perkiraan]=bareng[i];
+      const h=await nom(`/search?format=jsonv2&limit=1&addressdetails=1&countrycodes=id&accept-language=id&q=${encodeURIComponent(q)}`);
+      if(my!==posSeq[k])return;if(!h.length)continue;
+      let pc=h[0].address&&h[0].address.postcode;
+      if(!ok5(pc)){await sleep(1100);if(my!==posSeq[k])return;
+        const rv=await nom(`/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${h[0].lat}&lon=${h[0].lon}`);pc=rv&&rv.address&&rv.address.postcode}
+      if(my!==posSeq[k])return;
+      if(ok5(pc)){pos.value=String(pc).trim();susunManual(k);
+        info.textContent=perkiraan?`Kode pos perkiraan ${pc} (berdasarkan kecamatan). Periksa kembali, ubah bila berbeda.`:`Kode pos terdeteksi otomatis: ${pc}. Periksa kembali, ubah bila berbeda.`;return}
+    }
+    info.style.color='#c0152f';info.textContent='Kode pos belum ditemukan otomatis. Isi manual di kolom Kode pos.';
+  }catch(e){if(my===posSeq[k]){info.style.color='#c0152f';info.textContent='Gagal mencari kode pos. Isi manual di kolom Kode pos.'}}
+}
+// untuk alamat dari peta / saran: bila alamat belum memuat kode pos, tambahkan dari titiknya
+async function tambahPos(key,la,lo){
+  const ta=$(TA[key]),v0=ta.value;if(/\b\d{5}\b/.test(v0))return;
+  try{const j=await nom(`/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=id&lat=${la}&lon=${lo}`);
+    const pc=j&&j.address&&j.address.postcode;
+    if(/^\d{5}$/.test(String(pc||''))&&ta.value===v0){ta.value=v0.replace(/[,\s]+$/,'')+', '+pc;check()}}catch(e){}
+}
+function bukaManual(k,dariGagal){
+  const box=$('#man_'+k);
+  if(!box.dataset.siap){
+    box.dataset.siap='1';
+    box.innerHTML=`<b>✍️ Isi alamat manual</b><small>Untuk alamat yang tidak ada di peta. Isi sesuai tempat sebenarnya; alamat lengkap tersusun otomatis di kotak alamat di atas. <b>Titik peta tidak wajib.</b></small>
+<label>Jalan / gedung / blok + nomor *</label><input type="text" data-f="jl" maxlength="150" autocomplete="off" placeholder="Contoh: Jl. Salembaran Jaya No. 12">
+<div class="row3"><div><label>RT</label><input type="text" data-f="rt" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label>RW</label><input type="text" data-f="rw" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label>Kode pos</label><input type="text" data-f="pos" inputmode="numeric" maxlength="5" autocomplete="off"></div></div>
+<small data-pos style="min-height:1.1em;font-weight:700"></small>
+<small data-wst style="min-height:1.1em;font-weight:700"></small>
+<label>Provinsi *</label><div class="cb"><input type="text" data-f="prov" maxlength="60" autocomplete="off" placeholder="Ketik untuk mencari provinsi"><div class="cbl" hidden></div></div>
+<label>Kota / Kabupaten *</label><div class="cb"><input type="text" data-f="kota" maxlength="80" autocomplete="off" placeholder="Pilih provinsi dulu"><div class="cbl" hidden></div></div>
+<label>Kecamatan *</label><div class="cb"><input type="text" data-f="kec" maxlength="80" autocomplete="off" placeholder="Pilih kota/kabupaten dulu"><div class="cbl" hidden></div></div>
+<label>Kelurahan / Desa *</label><div class="cb"><input type="text" data-f="kel" maxlength="80" autocomplete="off" placeholder="Pilih kecamatan dulu"><div class="cbl" hidden></div></div>`;
+    wilayahPasang(k,box);
+    box.addEventListener('input',e=>{const t=e.target;if(t.dataset.f==='rt'||t.dataset.f==='rw'||t.dataset.f==='pos')t.value=t.value.replace(/\D/g,'');
+      if(t.dataset.f==='pos'&&e.isTrusted)box.dataset.posManual=t.value?'1':'';   // diketik sendiri: jangan ditimpa otomatis
+      susunManual(k);
+      if(['kel','kec','kota'].includes(t.dataset.f)&&fM(k,'kel')&&fM(k,'kec')&&fM(k,'kota'))jadwalPos(k)});
+    // isi awal dari alamat yang sudah diketik (RT/RW dipisah), tanpa mengubah kotak alamat sebelum pengguna mengisi
+    const t=$(TA[k]).value.replace(/\s+/g,' ').trim();
+    if(t&&t.length<=150){
+      const m=t.match(/\brt\.?\s*(\d+)(?:\s*\/\s*(?:rw\.?\s*)?(\d+))?/i),w=t.match(/\brw\.?\s*(\d+)/i);
+      box.querySelector('[data-f=jl]').value=t.replace(/\brt\.?\s*\d+(?:\s*\/\s*(?:rw\.?\s*)?\d+)?/ig,'').replace(/\brw\.?\s*\d+/ig,'').replace(/\s+/g,' ').replace(/^[,\s]+|[,\s]+$/g,'');
+      if(m)box.querySelector('[data-f=rt]').value=m[1];
+      const rw=(m&&m[2])||(w&&w[1])||'';if(rw)box.querySelector('[data-f=rw]').value=rw;
+    }
+  }
+  box.hidden=false;manual[k]=true;
+  const b=document.querySelector(`[data-manual=${k}]`);if(b)b.textContent='✍️ Tutup isian manual';
+  if(dariGagal)box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  check();
+}
+function tutupManual(k){$('#man_'+k).hidden=true;manual[k]=false;const b=document.querySelector(`[data-manual=${k}]`);if(b)b.textContent='✍️ Alamat tidak ada di peta? Isi manual';check()}
+
+function mk(key){
+  const m=L.map('m_'+key).setView([-6.2,106.82],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+  let k,tok=0;
+  const taruh=(la,lo,zoom)=>{
+    if(k)k.setLatLng([la,lo]);else{k=L.marker([la,lo],{draggable:true}).addTo(m);k.on('dragend',()=>{const p=k.getLatLng();pilih(p.lat,p.lng)})}
+    if(zoom)m.setView([la,lo],zoom);
+    loc[key]=`https://www.google.com/maps?q=${la.toFixed(6)},${lo.toFixed(6)}`;
+    $('#l_'+key).innerHTML=`Titik terpilih (${la.toFixed(5)}, ${lo.toFixed(5)}) · <a href="${loc[key]}" target="_blank" rel="noopener">Buka di Google Maps ↗</a>`;
+    check();
+  };
+  // titik dipilih manual (ketuk / geser / GPS): isi alamat otomatis kalau belum diketik
+  const pilih=async(la,lo,zoom,teks,paksa)=>{
+    taruh(la,lo,zoom);
+    if(!teks){const hh=$('#h_'+key);hh.onclick=null;hh.innerHTML=''}
+    if(teks){if(manual[key])tutupManual(key);$(TA[key]).value=teks;autoIsi[key]=true;check();tambahPos(key,la,lo);return setStat(key,'Titik dan alamat terisi otomatis. Lengkapi no. rumah bila perlu.')}
+    if(paksa)autoIsi[key]=true;
+    if(!autoIsi[key])return setStat(key,'Titik diperbarui. Alamat yang sudah kamu isi tidak diubah (klik "Lokasi saya" kalau ingin alamat terisi otomatis dari titik).');
+    const my=++tok;setStat(key,'Mencari alamat dari titik…');
+    try{
+      const j=await nom(`/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=id&lat=${la}&lon=${lo}`);
+      if(my!==tok||!autoIsi[key])return;
+      if(j&&j.display_name){const dipakai=await isiManualDari(key,stdNom(j.address||{}));if(!dipakai)$(TA[key]).value=lengkap('',j.address,j.display_name);setStat(key,'Alamat terisi otomatis dari titik. Periksa dan sesuaikan dengan alamat domisili kamu (no. rumah, RT/RW).');check()}
+      else setStat(key,'Alamat tidak ditemukan di titik ini. Ketik alamat manual.',1);
+    }catch(e){setStat(key,'Gagal mengambil alamat otomatis. Ketik alamat manual.',1)}
+  };
+  // cari titik dari alamat yang diketik
+  const cari=async()=>{
+    const q=$(TA[key]).value.trim(),h=$('#h_'+key);h.innerHTML='';
+    if(q.length<4)return setStat(key,'Ketik alamat dulu (minimal nama jalan dan kota).',1);
+    setStat(key,'Mencari alamat di peta…');
+    try{
+      let hasil=[],ke=0;const vs=varian(q);
+      for(;ke<vs.length;ke++){
+        if(ke)await sleep(1100);
+        hasil=await nom(`/search?format=jsonv2&limit=5&addressdetails=1&countrycodes=id&accept-language=id&q=${encodeURIComponent(vs[ke])}`);
+        if(hasil.length)break;
+      }
+      if(!hasil.length){setStat(key,'Alamat tidak ditemukan di peta. Tidak apa-apa: lengkapi kolom isian manual di bawah ini (titik peta tidak wajib).',1);return bukaManual(key,true)}
+      const p=hasil[0];q0[key]=q;taruh(+p.lat,+p.lon,ke?15:17);
+      if(manual[key])tutupManual(key);
+      $(TA[key]).value=lengkap(q,p.address,p.display_name);autoIsi[key]=true;check();tambahPos(key,+p.lat,+p.lon);
+      setStat(key,(ke?'Alamat persis belum ditemukan, ditampilkan area terdekat. ':'Titik ditemukan dan alamat lengkap tersusun otomatis. ')+'Periksa & tambahkan no. rumah/RT/RW bila perlu. Pilih hasil lain di bawah atau geser pin kalau kurang tepat.');
+      if(hasil.length>1)h.innerHTML=hasil.map((x,i)=>`<button type="button" class="${i?'':'pilih'}" data-i="${i}">${esc(rapi(x.display_name))}</button>`).join('');
+      h.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=hasil[+b.dataset.i];
+        pilih(+x.lat,+x.lon,17,lengkap(q0[key],x.address,x.display_name));
+        h.onclick=null;h.innerHTML=''};   // alamat sudah dipilih: daftar hasil dibersihkan otomatis
+    }catch(e){setStat(key,'Gagal terhubung ke layanan peta. Cek internet, atau isi alamat manual di bawah ini.',1);bukaManual(key,true)}
+  };
+  // saran otomatis saat mengetik (Photon, data OpenStreetMap); tidak aktif saat mode isi manual
+  {const ta=$(TA[key]),h=$('#h_'+key);let tm=0,seq=0;
+   ta.addEventListener('input',()=>{clearTimeout(tm);if(manual[key])return;const q=ta.value.trim();if(q.length<4){h.innerHTML='';return}
+    tm=setTimeout(async()=>{const my=++seq;
+     try{const r=await fetch('https://photon.komoot.io/api/?limit=10&lat=-2.5&lon=118&q='+encodeURIComponent(q));if(!r.ok)return;const j=await r.json();
+      if(my!==seq||manual[key]||ta.value.trim()!==q)return;
+      const hs=(j.features||[]).filter(f=>f.properties&&f.properties.countrycode==='ID'&&f.geometry).slice(0,6).map(f=>{const p=f.properties,c=f.geometry.coordinates;
+        const jalan=[p.street,p.housenumber].filter(Boolean).join(' ');
+        const teks=[...new Set([p.name&&p.name!==p.street?p.name:'',jalan,p.district,p.locality,p.city,p.county,p.state,p.postcode].filter(Boolean).map(String))].join(', ');
+        return {la:c[1],lo:c[0],teks}}).filter(x=>x.teks);
+      if(!hs.length){h.innerHTML='';return}
+      h.innerHTML=hs.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.teks)}</button>`).join('');
+      h.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=hs[+b.dataset.i];q0[key]=q;
+        pilih(x.la,x.lo,17,susun(x.teks,q));h.onclick=null;h.innerHTML=''};
+     }catch(e){}},650)});}
+  m.on('click',e=>pilih(e.latlng.lat,e.latlng.lng));
+  maps[key]={m,pilih,cari};
+}
+// ---- Google Maps (dipakai bila GOOGLE_MAPS_API_KEY diisi di .env), pencarian sama seperti kolom cari di Google Maps
+function muatGoogle(key){return new Promise((ok,gagal)=>{
+  if(window.google&&google.maps&&google.maps.importLibrary)return ok();
+  window.__gmSiap=ok;window.gm_authFailure=()=>gagal(new Error('Kunci Google Maps ditolak (cek pembatasan domain / API yang diaktifkan)'));
+  const s=document.createElement('script');s.async=true;s.onerror=()=>gagal(new Error('Gagal memuat Google Maps'));
+  s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&language=id&region=ID&callback=__gmSiap';document.head.appendChild(s)})}
+async function mkG(key){
+  const {Map}=await google.maps.importLibrary('maps'),{Marker}=await google.maps.importLibrary('marker');
+  const {Place,AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places'),{Geocoder}=await google.maps.importLibrary('geocoding');
+  const gc=new Geocoder(),h=$('#h_'+key),ta=$(TA[key]);
+  const m=new Map($('#m_'+key),{center:{lat:-6.2,lng:106.82},zoom:11,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'greedy'});
+  let k,tok=0,sesi=new AutocompleteSessionToken(),tm=0;
+  const taruh=(la,lo,zoom)=>{
+    if(k)k.setPosition({lat:la,lng:lo});else{k=new Marker({position:{lat:la,lng:lo},map:m,draggable:true});k.addListener('dragend',e=>pilih(e.latLng.lat(),e.latLng.lng()))}
+    m.panTo({lat:la,lng:lo});if(zoom)m.setZoom(zoom);
+    loc[key]=`https://www.google.com/maps?q=${la.toFixed(6)},${lo.toFixed(6)}`;
+    $('#l_'+key).innerHTML=`Titik terpilih (${la.toFixed(5)}, ${lo.toFixed(5)}) · <a href="${loc[key]}" target="_blank" rel="noopener">Buka di Google Maps ↗</a>`;
+    check();
+  };
+  const bersih=()=>{h.onclick=null;h.innerHTML=''};
+  const pilih=async(la,lo,zoom,teks,paksa)=>{
+    taruh(la,lo,zoom);if(!teks)bersih();
+    if(teks){if(manual[key])tutupManual(key);ta.value=teks;autoIsi[key]=true;check();tambahPos(key,la,lo);return setStat(key,'Titik dan alamat terisi otomatis. Lengkapi no. rumah bila perlu.')}
+    if(paksa)autoIsi[key]=true;
+    if(!autoIsi[key])return setStat(key,'Titik diperbarui. Alamat yang sudah kamu isi tidak diubah (klik "Lokasi saya" kalau ingin alamat terisi otomatis dari titik).');
+    const my=++tok;setStat(key,'Mencari alamat dari titik…');
+    try{
+      const {results}=await gc.geocode({location:{lat:la,lng:lo},language:'id',region:'ID'});
+      if(my!==tok||!autoIsi[key])return;
+      const r=(results||[]).find(x=>!(x.types||[]).includes('plus_code'))||(results||[])[0];
+      if(r){const c=t=>{const x=(r.address_components||[]).find(y=>y.types.includes(t));return x?x.long_name:''};
+        const dipakai=await isiManualDari(key,{road:c('route'),house_number:c('street_number'),state:c('administrative_area_level_1'),city:c('administrative_area_level_2'),district:c('administrative_area_level_3'),village:c('administrative_area_level_4'),postcode:c('postal_code')});
+        if(!dipakai)ta.value=rapi(r.formatted_address);setStat(key,'Alamat terisi otomatis dari titik. Periksa dan sesuaikan dengan alamat domisili kamu (no. rumah, RT/RW).');check()}
+      else setStat(key,'Alamat tidak ditemukan di titik ini. Ketik alamat manual.',1);
+    }catch(e){setStat(key,'Gagal mengambil alamat otomatis. Ketik alamat manual.',1)}
+  };
+  const gabung=(nama,almt)=>nama&&almt&&!norm(almt).includes(norm(nama))?nama+', '+almt:(almt||nama||'');
+  // pencarian teks bebas seperti Google Maps (jalan, gedung, usaha)
+  const cari=async()=>{
+    const q=ta.value.trim();bersih();
+    if(q.length<3)return setStat(key,'Ketik alamat atau nama tempat dulu.',1);
+    setStat(key,'Mencari di Google Maps…');
+    try{
+      let hasil=[];
+      try{const {places}=await Place.searchByText({textQuery:q,fields:['displayName','formattedAddress','location'],region:'id',language:'id',maxResultCount:6});
+        hasil=(places||[]).map(p=>({la:p.location.lat(),lo:p.location.lng(),teks:gabung(p.displayName,p.formattedAddress)}))}catch(e){}
+      if(!hasil.length){const {results}=await gc.geocode({address:q,region:'ID',language:'id'});
+        hasil=(results||[]).slice(0,6).map(r=>({la:r.geometry.location.lat(),lo:r.geometry.location.lng(),teks:r.formatted_address}))}
+      if(!hasil.length){setStat(key,'Alamat tidak ditemukan di peta. Tidak apa-apa: lengkapi kolom isian manual di bawah ini (titik peta tidak wajib).',1);return bukaManual(key,true)}
+      const p=hasil[0];q0[key]=q;pilih(p.la,p.lo,17,susun(rapi(p.teks),q));
+      setStat(key,'Titik ditemukan di Google Maps. Pilih hasil lain di bawah atau geser pin kalau kurang tepat.');
+      if(hasil.length>1){h.innerHTML=hasil.map((x,i)=>`<button type="button" class="${i?'':'pilih'}" data-i="${i}">${esc(rapi(x.teks))}</button>`).join('');
+        h.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=hasil[+b.dataset.i];pilih(x.la,x.lo,17,susun(rapi(x.teks),q0[key]));bersih()}}
+    }catch(e){setStat(key,'Gagal terhubung ke Google Maps. Cek internet / kunci API, atau isi alamat manual di bawah ini.',1);bukaManual(key,true)}
+  };
+  // saran otomatis saat mengetik (autocomplete Google)
+  const saran=async()=>{
+    const q=ta.value.trim();if(q.length<3){bersih();return}
+    try{
+      const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,sessionToken:sesi,includedRegionCodes:['id'],language:'id',region:'id'});
+      const ps=(suggestions||[]).map(s=>s.placePrediction).filter(Boolean).slice(0,6);
+      if(ta.value.trim()!==q)return;
+      if(!ps.length){bersih();return}
+      h.innerHTML=ps.map((x,i)=>`<button type="button" data-i="${i}">${esc(String(x.text&&x.text.text||x.text||''))}</button>`).join('');
+      h.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const x=ps[+b.dataset.i];
+        setStat(key,'Mengambil titik dari Google Maps…');
+        try{const pl=x.toPlace();await pl.fetchFields({fields:['displayName','formattedAddress','location']});
+          q0[key]=q;pilih(pl.location.lat(),pl.location.lng(),17,rapi(gabung(pl.displayName,pl.formattedAddress)));bersih();sesi=new AutocompleteSessionToken()}
+        catch(er){setStat(key,'Gagal mengambil titik. Coba klik "Cari alamat di peta".',1)}};
+    }catch(e){}
+  };
+  ta.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(saran,350)});
+  m.addListener('click',e=>pilih(e.latLng.lat(),e.latLng.lng()));
+  maps[key]={m,pilih,cari};
+}
+// pilih mesin peta: Google kalau kunci tersedia (dan berhasil dimuat), selain itu OpenStreetMap (Leaflet) seperti sebelumnya
+(async()=>{
+  await konfSiap;
+  if(KONF.gmapsKey){
+    try{await muatGoogle(KONF.gmapsKey);await mkG('rumah');await mkG('kerja');return}
+    catch(e){console.warn('Google Maps tidak aktif, memakai OpenStreetMap:',e.message);['rumah','kerja'].forEach(k=>{const d=$('#m_'+k);d.innerHTML='';d.className='map'})}
+  }
+  mk('rumah');mk('kerja');
+  if(!KONF.gmapsKey)['rumah','kerja'].forEach(k=>setStat(k,'Mode OpenStreetMap: pencarian belum tersinkron dengan Google Maps (admin perlu mengisi GOOGLE_MAPS_API_KEY).',1));
+})();
+$$('[data-cari]').forEach(b=>b.onclick=()=>maps[b.dataset.cari]&&maps[b.dataset.cari].cari());
+$$('[data-manual]').forEach(b=>b.onclick=()=>manual[b.dataset.manual]?tutupManual(b.dataset.manual):bukaManual(b.dataset.manual));
+$$('[data-gps]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.gps;setStat(k,'Mengambil lokasi…');
+  if(!navigator.geolocation)return setStat(k,'Browser tidak mendukung lokasi. Ketuk peta.',1);
+  navigator.geolocation.getCurrentPosition(p=>maps[k]&&maps[k].pilih(p.coords.latitude,p.coords.longitude,17,undefined,true),
+    ()=>setStat(k,'Izin lokasi ditolak. Cari alamat atau ketuk peta.',1),{enableHighAccuracy:true,timeout:15000});
+});
+
+// kompres foto
+function shrink(file,max=1000,q=.72){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+$$('input[type=file]').forEach(i=>i.addEventListener('change',async()=>{
+ if(!i.files[0])return;const d=await shrink(i.files[0]);imgs[i.dataset.k]=d;
+ const box=i.parentElement;box.querySelector('img')?.remove();const im=new Image();im.src=d;box.prepend(im);box.querySelector('span').style.display='none';check()}));
+
+// tanda tangan
+const cv=$('#sig'),cx=cv.getContext('2d');let draw=false,signed=false;
+function fit(){const r=cv.getBoundingClientRect();cv.width=r.width*2;cv.height=r.height*2;cx.scale(2,2);cx.lineWidth=2.2;cx.lineCap='round';cx.strokeStyle='#222'}
+fit();const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{draw=true;cv.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...pt(e))});
+cv.addEventListener('pointermove',e=>{if(!draw)return;cx.lineTo(...pt(e));cx.stroke();signed=true});
+cv.addEventListener('pointerup',()=>{draw=false;check()});
+$('#clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;check()};
+
+// validasi per bagian
+const rules=[
+ ()=>tglValid($('#tglPengajuan').value)&&$('#nama').value.trim().length>2&&/^\d{16}$/.test($('#nik').value)&&+$('#jumlah').value>=50000&&+$('#tenor').value>=1&&+$('#tenor').value<=TENOR_MAKS[$('#tenorSatuan').value],
+ ()=>imgs.foto_ktp,
+ ()=>imgs.foto_selfie,
+ ()=>/^(\+62|62|0)8\d{7,12}$/.test($('#hp').value.replace(/[\s-]/g,''))&&$('#k1n').value&&$('#k1t').value&&$('#k2n').value&&$('#k2t').value,
+ ()=>alamatOk('rumah')&&alamatOk('kerja'),
+ ()=>signed&&$('#setuju').checked,
+ ()=>capId&&/^[A-Za-z0-9]{5}$/.test($('#capIn').value.trim())];
+const errs=['Pilih tanggal pengajuan (tidak boleh melewati hari ini), isi nama, NIK 16 digit, jumlah (min Rp 50.000) dan tenor.','Unggah foto KTP bagian depan.','Unggah foto selfie sambil memegang KTP.','Isi no HP/WhatsApp aktif (08…) dan dua kontak lengkap.','Alamat rumah dan alamat tempat kerja masing-masing cukup dilengkapi salah satu: tandai titik di peta (cari alamat / lokasi saya / ketuk peta) ATAU isi manual (jalan, provinsi, kota/kabupaten, kecamatan, kelurahan). Tidak perlu keduanya.','Tanda tangan lalu centang persetujuan.','Ketik 5 karakter kode captcha dari gambar.'];
+function check(){upd();const st=rules.map(r=>!!r());$$('.card').forEach((c,i)=>c.classList.toggle('done',st[i]));$$('#prog i').forEach((p,i)=>p.classList.toggle('on',st[i]));return st}
+document.addEventListener('input',check);document.addEventListener('change',check);check();
+
+// jam & tanggal berjalan (WIB)
+function tickJam(){const d=new Date(),o={timeZone:'Asia/Jakarta'};
+  const tgl=d.toLocaleDateString('id-ID',{...o,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const jam=d.toLocaleTimeString('id-ID',{...o,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(/:/g,'.');
+  const tp=$('#tglPengajuan'),h=hariIniWIB();tp.max=h;if(!tp.value)tp.value=h;
+  $('#jTgl').textContent=tgl;$('#jJam').textContent=jam;$('#waktuForm').textContent=`${fmtTgl(tglPilih())}, pukul ${jam} WIB`}
+tickJam();setInterval(tickJam,1000);
+
+// captcha: dimuat saat kartunya hampir terlihat, kedaluwarsa otomatis diperbarui bila belum diketik
+const CAP_DETIK=20;let capSisa=CAP_DETIK,sedangKirim=false;
+function capMulai(){clearInterval(capTimer);capSisa=CAP_DETIK;capTampil();
+  capTimer=setInterval(()=>{if(document.hidden||sedangKirim)return;   // tab tersembunyi / sedang mengirim: jangan ganti
+    if(--capSisa<=0)capMuat();else capTampil()},1000)}
+function capTampil(){const e=$('#capSisa');if(e)e.textContent='Kode berganti otomatis dalam '+capSisa+' detik'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&capId&&capSisa<5)capMuat()});
+async function capMuat(){
+  clearInterval(capTimer);capId='';$('#capIn').value='';$('#capImg').removeAttribute('src');
+  try{const r=await fetch('/api/captcha',{cache:'no-store'}),j=await r.json();if(!r.ok)throw new Error(j.error||'gagal');
+    capId=j.id;$('#capImg').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(j.svg);
+    capMulai()}
+  catch(e){$$('.msg')[6].textContent='Captcha gagal dimuat ('+(e.message||'koneksi')+'). Klik "Kode baru".'}
+  check()}
+$('#capBaru').onclick=()=>{$$('.msg')[6].textContent='';capMuat()};
+$('#capIn').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^A-Za-z0-9]/g,'').slice(0,5)});
+new IntersectionObserver((en,ob)=>{if(en.some(x=>x.isIntersecting)){ob.disconnect();capMuat()}},{rootMargin:'600px'}).observe($('#kartuCap'));
+
+$('#f').addEventListener('submit',async e=>{
+ e.preventDefault();const st=check();$$('.msg').forEach(m=>m.textContent='');
+ const bad=st.indexOf(false);
+ if(bad>-1){const c=$$('.card')[bad];c.querySelector('.msg').textContent=errs[bad];c.scrollIntoView({behavior:'smooth',block:'center'});return}
+ const b=$('#go');b.disabled=true;sedangKirim=true;b.textContent='Mengirim…';
+ const data={tanggal:tglPilih(),nama:$('#nama').value.trim(),nik:$('#nik').value,jumlah:$('#jumlah').value,tenor:$('#tenor').value,tenor_satuan:$('#tenorSatuan').value,
+  wa:$('#hp').value,kontak1_nama:$('#k1n').value,kontak1_telp:$('#k1t').value,kontak2_nama:$('#k2n').value,kontak2_telp:$('#k2t').value,
+  alamat_rumah:$('#almRumah').value,gmaps_rumah:loc.rumah||'',alamat_kerja:$('#almKerja').value,gmaps_kerja:loc.kerja||'',
+  surat:LETTER(),tanda_tangan:cv.toDataURL('image/png'),foto_ktp:imgs.foto_ktp,foto_selfie:imgs.foto_selfie,
+  captcha_id:capId,captcha:$('#capIn').value.trim(),kolom_jebakan:$('#kolomJebakan').value};
+ try{
+  const r=await fetch('/api/ajukan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j=await r.json();if(!r.ok){const er=new Error(j.error||'Gagal mengirim');er.capBaru=!!j.captchaBaru;throw er}
+  $('#okt').textContent=`Kode pengajuan: ${j.kode}. Diajukan ${j.waktu}. WhatsApp hanya dikirim saat pengajuan disetujui (berisi simulasi pinjaman dan surat perjanjian PDF), lalu pengingat H-1 dan hari jatuh tempo. Pastikan nomor WhatsAppmu aktif.`;
+  $('#f').style.display='none';$('#ok').style.display='block';scrollTo(0,0);
+ }catch(err){sedangKirim=false;b.disabled=false;b.textContent='Kirim pengajuan';
+  if(err.capBaru){await capMuat();const k=$$('.card')[6];k.querySelector('.msg').textContent=err.message;k.scrollIntoView({behavior:'smooth',block:'center'})}
+  else $$('.msg')[5].textContent='Gagal kirim: '+err.message}
+});
+</script></body></html>
